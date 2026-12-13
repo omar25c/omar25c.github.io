@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANOMALY.SCAN | Spreadsheet Anomaly Scanner</title>
+<style>
+  :root{
+    --bg:#0a0a0a; --panel:#000; --line:#2a2a2a; --line-bright:#555;
+    --ink:#eaeaea; --ink-dim:#888; --ink-faint:#4a4a4a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  [hidden]{display:none !important;}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:'IBM Plex Mono','JetBrains Mono',ui-monospace,Consolas,monospace;
+    font-size:13px; line-height:1.5;
+  }
+  ::selection{background:#fff;color:#000;}
+  :focus-visible{outline:1px solid #fff; outline-offset:2px;}
+  button{font-family:inherit;}
+
+  .frame{max-width:1320px;margin:0 auto;border-left:1px solid var(--line);border-right:1px solid var(--line);min-height:100vh;}
+
+  header{
+    border-bottom:1px solid var(--line-bright); padding:28px 32px 20px;
+    display:flex; justify-content:space-between; align-items:flex-end; gap:16px; flex-wrap:wrap;
+  }
+  header .title{font-size:20px; font-weight:700; letter-spacing:0.02em;}
+  header .title span{color:var(--ink-dim); font-weight:400;}
+  header .meta{text-align:right; font-size:11px; color:var(--ink-dim); line-height:1.6;}
+  header .meta .id{color:var(--ink);}
+  .subbar{
+    padding:8px 32px; border-bottom:1px solid var(--line); font-size:10px;
+    letter-spacing:0.08em; color:var(--ink-faint); text-transform:uppercase;
+  }
+
+  .panels{display:grid; grid-template-columns:1fr 1fr;}
+  @media (max-width:900px){ .panels{grid-template-columns:1fr;} .panel{border-right:none !important;} }
+  .panel{border-right:1px solid var(--line);}
+  .panels .panel:last-child{border-right:none;}
+
+  section{border-bottom:1px solid var(--line); padding:20px 24px;}
+  .wide{padding:22px 32px;}
+  .sec-label{
+    font-size:10px; letter-spacing:0.12em; color:var(--ink-dim); text-transform:uppercase;
+    margin-bottom:14px; display:flex; justify-content:space-between; gap:12px;
+  }
+  .sec-label .idx{color:var(--ink-faint);}
+
+  /* INPUT */
+  .drop{
+    display:block; border:1px dashed var(--line-bright); padding:30px 16px; text-align:center;
+    cursor:pointer; font-size:11px; letter-spacing:0.08em; text-transform:uppercase; color:var(--ink-dim);
+  }
+  .drop:hover,.drop.drag{border-color:#fff; color:var(--ink); background:#050505;}
+  .drop input{display:none;}
+  .btn{
+    width:100%; background:transparent; border:1px solid var(--line-bright); color:var(--ink);
+    font-size:10px; letter-spacing:0.08em; text-transform:uppercase; padding:10px; cursor:pointer; margin-top:10px;
+  }
+  .btn:hover{background:#fff; color:#000;}
+  .fileline{margin-top:12px; font-size:11px; color:var(--ink-dim); word-break:break-all;}
+  .fileline b{color:var(--ink); font-weight:600;}
+  .msg{margin-top:8px; font-size:11px; min-height:16px;}
+  .field{margin-top:12px;}
+  .field label{display:block; font-size:11px; color:var(--ink-dim); margin-bottom:4px;}
+  .field select{
+    width:100%; background:var(--panel); border:1px solid var(--line-bright); color:var(--ink);
+    font-family:inherit; font-size:12px; padding:8px; outline:none;
+  }
+  .check{display:flex; align-items:center; gap:10px; font-size:11px; color:var(--ink-dim); margin-top:14px; cursor:pointer;}
+  .check input{width:16px; height:16px; accent-color:#eaeaea;}
+
+  /* SETTINGS */
+  .seg{display:flex;}
+  .seg button{
+    flex:1; background:transparent; border:1px solid var(--line-bright); color:var(--ink-dim);
+    padding:10px; font-size:10px; letter-spacing:0.08em; text-transform:uppercase; cursor:pointer;
+  }
+  .seg button + button{border-left:none;}
+  .seg button[aria-pressed="true"]{background:#eaeaea; color:#000;}
+  .hint{font-size:10px; color:var(--ink-faint); margin-top:8px; line-height:1.6;}
+  .rangehead{display:flex; justify-content:space-between; font-size:11px; color:var(--ink-dim); margin:22px 0 10px;}
+  .rangehead span:last-child{color:var(--ink);}
+  input[type=range]{-webkit-appearance:none; appearance:none; width:100%; background:transparent;}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none; height:26px; width:12px; background:var(--ink); cursor:ew-resize; margin-top:-12px; border:1px solid #000;}
+  input[type=range]::-webkit-slider-runnable-track{height:2px; background:var(--line-bright);}
+  input[type=range]::-moz-range-thumb{height:26px; width:12px; background:var(--ink); border:1px solid #000; border-radius:0;}
+  input[type=range]::-moz-range-track{height:2px; background:var(--line-bright);}
+
+  .empty{padding:56px 32px; text-align:center; color:var(--ink-faint); font-size:11px; letter-spacing:0.1em; text-transform:uppercase; border-bottom:1px solid var(--line);}
+
+  /* RESULTS */
+  .resgrid{display:grid; grid-template-columns:repeat(3,1fr); gap:1px; background:var(--line);}
+  @media (max-width:700px){ .resgrid{grid-template-columns:1fr 1fr;} }
+  .rescell{background:#000; padding:12px 14px;}
+  .rescell .k{font-size:9px; letter-spacing:0.1em; color:var(--ink-dim); text-transform:uppercase; margin-bottom:5px;}
+  .rescell .v{font-size:18px; font-weight:600;}
+
+  .scroll{overflow:auto; max-height:440px; border:1px solid var(--line);}
+  table{border-collapse:collapse; width:100%;}
+  th,td{border:1px solid var(--line); padding:7px 10px; text-align:left; font-size:12px; white-space:nowrap;}
+  th{
+    position:sticky; top:0; z-index:1; background:#050505; font-size:9px; letter-spacing:0.1em;
+    text-transform:uppercase; color:var(--ink-dim); font-weight:400;
+  }
+  td.num{font-variant-numeric:tabular-nums;}
+  td.dim{color:var(--ink-dim);}
+  td.rn{color:var(--ink-faint); background:#050505; font-size:10px;}
+  .cell-flag{background:var(--ink); color:#000; font-weight:700;}
+  .cell-flag.nn{background:transparent; color:var(--ink); outline:1px dashed #fff; outline-offset:-3px;}
+  .locate{outline:2px solid #fff !important; outline-offset:-2px;}
+  .linkbtn{background:none; border:none; color:var(--ink); font:inherit; text-decoration:underline; cursor:pointer; padding:0;}
+  .sub{font-size:10px; color:var(--ink-faint); margin-top:8px;}
+
+  .rank{border:1px solid var(--line);}
+  .rank-row{display:grid; grid-template-columns:minmax(120px,220px) 1fr 90px; gap:14px; align-items:center; padding:9px 12px; border-bottom:1px solid var(--line);}
+  .rank-row:last-child{border-bottom:none;}
+  .rank-name{font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .rank-track{height:14px; border:1px solid var(--line-bright);}
+  .rank-fill{height:100%; background:var(--ink);}
+  .rank-val{text-align:right; font-variant-numeric:tabular-nums; font-size:12px;}
+  .tag{display:inline-block; font-size:9px; letter-spacing:0.08em; border:1px solid var(--ink); padding:1px 6px; margin-left:8px; text-transform:uppercase;}
+
+  .notes ul{list-style:none; max-width:760px;}
+  .notes li{color:var(--ink-dim); font-size:12px; line-height:1.7; padding-left:16px; position:relative; margin-bottom:6px;}
+  .notes li::before{content:""; position:absolute; left:0; top:0.7em; width:5px; height:5px; border:1px solid var(--ink-dim);}
+</style>
+</head>
+<body>
+<div class="frame">
+
+  <header>
+    <div class="title">ANOMALY<span>.SCAN</span></div>
+    <div class="meta">SPREADSHEET ANOMALY SCANNER<br>METHOD: <span class="id">MEDIAN / MAD / MODE</span></div>
+  </header>
+  <div class="subbar">RUNS IN YOUR BROWSER. FILES ARE NOT UPLOADED ANYWHERE.</div>
+
+  <div class="panels">
+    <div class="panel">
+      <section>
+        <div class="sec-label"><span>01 / Input</span><span class="idx">.xlsx .xls .csv</span></div>
+        <label class="drop" id="drop" tabindex="0">
+          DROP A SHEET HERE OR TAP TO BROWSE
+          <input type="file" id="file" accept=".xlsx,.xls,.xlsm,.ods,.csv,.tsv,.txt">
+        </label>
+        <button class="btn" id="demo" type="button">LOAD DEMO DATA (STATION CYCLE TIMES)</button>
+        <div class="fileline" id="fileline" hidden></div>
+        <div class="msg" id="msg" role="status" aria-live="polite"></div>
+        <div class="field" id="sheetField" hidden>
+          <label for="sheet">Sheet</label>
+          <select id="sheet"></select>
+        </div>
+        <label class="check"><input type="checkbox" id="hdr" checked> FIRST ROW IS A HEADER</label>
+      </section>
+    </div>
+
+    <div class="panel">
+      <section>
+        <div class="sec-label"><span>02 / Settings</span><span class="idx">Detection</span></div>
+        <div class="seg" role="group" aria-label="Analyze by">
+          <button type="button" id="modeCols" aria-pressed="true">BY COLUMN</button>
+          <button type="button" id="modeRows" aria-pressed="false">BY ROW</button>
+        </div>
+        <div class="hint" id="modeHint">By column suits tables with one measure per column, for example one station per column.</div>
+        <div class="rangehead"><span>SENSITIVITY THRESHOLD (ROBUST Z)</span><span id="sensVal">3.5</span></div>
+        <input type="range" id="sens" min="2" max="6" step="0.5" value="3.5" aria-label="Sensitivity threshold">
+        <div class="hint">Lower values flag more cells. 3.5 is the usual starting point.</div>
+      </section>
+    </div>
+  </div>
+
+  <div class="empty" id="empty">NO DATA LOADED. DROP A SHEET OR LOAD THE DEMO DATA.</div>
+
+  <div id="results" hidden>
+    <section class="wide">
+      <div class="sec-label"><span>03 / Summary</span><span class="idx" id="sumIdx"></span></div>
+      <div class="resgrid" id="summary"></div>
+    </section>
+
+    <section class="wide">
+      <div class="sec-label"><span>04 / Statistics</span><span class="idx" id="statIdx"></span></div>
+      <div class="scroll"><table id="stats"></table></div>
+      <div class="sub" id="statNote"></div>
+    </section>
+
+    <section class="wide" id="rankSec">
+      <div class="sec-label"><span>05 / Ranking by median</span><span class="idx">Highest first</span></div>
+      <div class="rank" id="rank"></div>
+      <div class="sub">If columns are cycle times, the highest median is the slowest step and the first bottleneck candidate.</div>
+    </section>
+
+    <section class="wide">
+      <div class="sec-label"><span>06 / Flagged cells</span><span class="idx" id="flagIdx"></span></div>
+      <div id="flagBox"></div>
+      <button class="btn" id="export" type="button" style="max-width:260px;">EXPORT FLAGS AS CSV</button>
+    </section>
+
+    <section class="wide">
+      <div class="sec-label"><span>07 / Data preview</span><span class="idx" id="prevIdx"></span></div>
+      <div class="scroll" style="max-height:520px;"><table id="preview"></table></div>
+      <div class="sub">Solid cells are statistical outliers. Dashed cells are non-numeric entries inside a numeric column.</div>
+    </section>
+
+    <section class="wide notes">
+      <div class="sec-label"><span>08 / How it works</span></div>
+      <ul>
+        <li>A value is flagged when its robust z-score, 0.6745 x (value - median) / MAD, is beyond the threshold. MAD is the median absolute deviation.</li>
+        <li>The mean is shown for comparison only. Outliers distort it, so flagging uses the median.</li>
+        <li>The mode is exact when values repeat. For continuous data it is the centre of the most populated bin and is marked binned.</li>
+        <li>At least 5 numeric values are needed before a column or row is scanned.</li>
+        <li>Flagged means unusual, not wrong. Check each cell before acting on it.</li>
+        <li>Row order is ignored, so slow drifts over time are not detected.</li>
+      </ul>
+    </section>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+function el(tag, cls, text){ const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+function clear(n){ while (n.firstChild) n.removeChild(n.firstChild); }
+
+const MIN_N = 5;
+const PREVIEW_ROWS = 200, TABLE_ROWS = 200, FLAG_ROWS = 300;
+const state = { wb:null, raw:[], offR:0, offC:0, name:'', mode:'columns' };
+let model = null, lastRes = null;
+
+/* ---------- helpers ---------- */
+function colLetter(n){ let s = ''; n++; while (n > 0){ const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; }
+function isEmpty(v){ return v === null || v === undefined || (typeof v === 'string' && v.trim() === ''); }
+function toNum(v){
+  if (typeof v === 'number') return isFinite(v) ? v : null;
+  if (typeof v === 'string'){
+    const t = v.trim().replace(/\s/g, '');
+    if (/^[-+]?\d+([.,]\d+)?$/.test(t)) return Number(t.replace(',', '.'));
+  }
+  return null;
+}
+function fmt(x){
+  if (x === null || x === undefined || !isFinite(x)) return '-';
+  const d = Math.abs(x) >= 100 ? 1 : 2;
+  return Number(x.toFixed(d)).toLocaleString('en-US', { maximumFractionDigits: d });
+}
+function msg(t, bad){ const m = $('msg'); m.textContent = t || ''; m.style.color = bad ? '#fff' : 'var(--ink-dim)'; }
+
+/* ---------- statistics ---------- */
+function medianSorted(s){ const n = s.length; if (!n) return NaN; const m = n >> 1; return n % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }
+
+function modeNumbers(vals, sorted){
+  const n = vals.length, freq = new Map();
+  vals.forEach(v => freq.set(v, (freq.get(v) || 0) + 1));
+  let best = null, bc = 0;
+  freq.forEach((c, v) => { if (c > bc || (c === bc && v < best)){ best = v; bc = c; } });
+  if (bc >= 2 && freq.size / n <= 0.6) return { value:best, count:bc, binned:false };
+  const lo = sorted[0], hi = sorted[n - 1];
+  if (lo === hi) return { value:lo, count:n, binned:false };
+  const k = Math.max(2, Math.ceil(Math.log2(n) + 1)), w = (hi - lo) / k;
+  const counts = new Array(k).fill(0);
+  vals.forEach(v => { let b = Math.floor((v - lo) / w); if (b >= k) b = k - 1; counts[b]++; });
+  let bi = 0; counts.forEach((c, i) => { if (c > counts[bi]) bi = i; });
+  return { value: lo + (bi + 0.5) * w, count: counts[bi], binned:true };
+}
+
+function stats(vals){
+  const n = vals.length, sorted = [...vals].sort((a, b) => a - b);
+  const mean = vals.reduce((a, b) => a + b, 0) / n;
+  const median = medianSorted(sorted);
+  const mad = medianSorted(sorted.map(x => Math.abs(x - median)).sort((a, b) => a - b));
+  const meanAD = vals.reduce((a, b) => a + Math.abs(b - median), 0) / n;
+  return { n, mean, median, mad, meanAD, mode: modeNumbers(vals, sorted), min: sorted[0], max: sorted[n - 1] };
+}
+
+// Modified z-score (Iglewicz and Hoaglin). Falls back to mean absolute deviation when MAD is 0.
+function score(x, s){
+  if (s.mad > 0) return 0.6745 * (x - s.median) / s.mad;
+  if (s.meanAD > 0) return (x - s.median) / (1.253314 * s.meanAD);
+  return 0;
+}
+
+function modeText(arr){
+  const f = new Map(); arr.forEach(t => f.set(t, (f.get(t) || 0) + 1));
+  let best = null, bc = 0; f.forEach((c, t) => { if (c > bc){ best = t; bc = c; } });
+  return { value:best, count:bc, unique:f.size };
+}
+
+/* ---------- model ---------- */
+function buildModel(){
+  const raw = state.raw, hasHeader = $('hdr').checked;
+  let lastR = -1, lastC = -1;
+  raw.forEach((row, i) => (row || []).forEach((v, j) => { if (!isEmpty(v)){ if (i > lastR) lastR = i; if (j > lastC) lastC = j; } }));
+  if (lastR < 0 || (hasHeader && lastR < 1)){ model = null; return; }
+  const nc = lastC + 1, start = hasHeader ? 1 : 0;
+  const cols = [];
+  for (let j = 0; j < nc; j++){
+    const letter = colLetter(state.offC + j);
+    const h = hasHeader && raw[0] ? raw[0][j] : null;
+    cols.push({ j, letter, name: !isEmpty(h) ? String(h).trim() : 'Col ' + letter, ne:0, nn:0, type:'text' });
+  }
+  const cells = [];
+  for (let i = start; i <= lastR; i++){
+    const row = [];
+    for (let j = 0; j < nc; j++){
+      const v = raw[i] ? raw[i][j] : null;
+      const c = { i, j, sheetRow: state.offR + i + 1, raw: v, empty: isEmpty(v), num: null, text: '' };
+      if (!c.empty){
+        c.num = toNum(v);
+        c.text = v instanceof Date ? v.toISOString().slice(0, 10) : (typeof v === 'number' ? String(parseFloat(v.toPrecision(10))) : String(v));
+        cols[j].ne++; if (c.num !== null) cols[j].nn++;
+      }
+      row.push(c);
+    }
+    cells.push(row);
+  }
+  cols.forEach(c => { c.type = (c.nn >= 3 && c.nn / c.ne >= 0.8) ? 'numeric' : 'text'; });
+  model = { cells, cols, nc };
+}
+
+function analyze(){
+  const thr = parseFloat($('sens').value), { cells, cols } = model;
+  const flags = [], flagMap = new Map(), rows = [];
+  let scanned = 0, statFlags = 0;
+  const addFlag = f => { flags.push(f); flagMap.set(f.i + '_' + f.j, f); };
+
+  cols.forEach(col => {
+    if (col.type !== 'numeric') return;
+    cells.forEach(r => {
+      const c = r[col.j];
+      if (!c.empty && c.num === null) addFlag({ i:c.i, j:c.j, addr:col.letter + c.sheetRow, group:col.name, value:c.text, center:null, score:null, reason:'Non-numeric in numeric column', kind:'nn' });
+    });
+  });
+
+  const scan = (label, list, extra) => {
+    const vals = list.map(c => c.num);
+    const row = Object.assign({ label, n:vals.length, stats:null, flagged:0, note:'' }, extra);
+    if (vals.length >= 1) row.stats = stats(vals);
+    if (vals.length < MIN_N){ row.note = 'too few values'; rows.push(row); return; }
+    scanned += vals.length;
+    list.forEach(c => {
+      const s = score(c.num, row.stats);
+      if (Math.abs(s) > thr){
+        addFlag({ i:c.i, j:c.j, addr:cols[c.j].letter + c.sheetRow, group:label, value:c.num, center:row.stats.median, score:s, reason:s > 0 ? 'High' : 'Low', kind:'stat' });
+        row.flagged++; statFlags++;
+      }
+    });
+    rows.push(row);
+  };
+
+  if (state.mode === 'columns'){
+    cols.forEach(col => {
+      if (col.type === 'numeric'){
+        scan(col.name, cells.map(r => r[col.j]).filter(c => c.num !== null), { type:'numeric', missing: cells.length - col.ne });
+      } else {
+        if (col.ne === 0) return;
+        const texts = cells.map(r => r[col.j]).filter(c => !c.empty).map(c => c.text);
+        rows.push({ label:col.name, type:'text', n:texts.length, missing: cells.length - col.ne, stats:null, text: texts.length ? modeText(texts) : null, flagged:0, note:'' });
+      }
+    });
+  } else {
+    cells.forEach(r => {
+      const list = r.filter(c => cols[c.j].type === 'numeric' && c.num !== null);
+      const missing = r.filter(c => cols[c.j].type === 'numeric' && c.empty).length;
+      if (list.length) scan('Row ' + r[0].sheetRow, list, { type:'numeric', missing });
+    });
+  }
+
+  flags.sort((a, b) => {
+    if (a.kind !== b.kind) return a.kind === 'nn' ? -1 : 1;
+    return Math.abs(b.score || 0) - Math.abs(a.score || 0);
+  });
+
+  return { rows, flags, flagMap, scanned, statFlags, thr,
+           nRows: cells.length, nCols: cols.filter(c => c.ne > 0).length, nNum: cols.filter(c => c.type === 'numeric').length };
+}
+
+/* ---------- rendering ---------- */
+function render(){
+  if (!model){
+    $('results').hidden = true; $('empty').hidden = false;
+    $('empty').textContent = state.raw.length ? 'NO USABLE DATA FOUND IN THIS SHEET.' : 'NO DATA LOADED. DROP A SHEET OR LOAD THE DEMO DATA.';
+    return;
+  }
+  const res = analyze(); lastRes = res;
+  $('empty').hidden = true; $('results').hidden = false;
+  renderSummary(res); renderStats(res); renderRank(res); renderFlags(res); renderPreview(res);
+}
+
+function renderSummary(res){
+  const g = $('summary'); clear(g);
+  const rate = res.scanned ? (res.statFlags / res.scanned * 100).toFixed(1) + '%' : '-';
+  [['Data rows', res.nRows.toLocaleString()], ['Numeric columns', res.nNum + ' of ' + res.nCols],
+   ['Values scanned', res.scanned.toLocaleString()], ['Cells flagged', res.flags.length.toLocaleString()],
+   ['Flag rate', rate], ['Threshold', '|z| > ' + res.thr]
+  ].forEach(([k, v]) => { const c = el('div', 'rescell'); c.appendChild(el('div', 'k', k)); c.appendChild(el('div', 'v', v)); g.appendChild(c); });
+  $('sumIdx').textContent = (state.mode === 'columns' ? 'BY COLUMN' : 'BY ROW');
+}
+
+function renderStats(res){
+  const t = $('stats'); clear(t);
+  const head = el('tr');
+  [state.mode === 'columns' ? 'Column' : 'Row', 'Type', 'Values', 'Missing', 'Mean', 'Median', 'Mode', 'Spread (MAD)', 'Flagged']
+    .forEach(h => head.appendChild(el('th', '', h)));
+  const thead = el('thead'); thead.appendChild(head); t.appendChild(thead);
+  const tb = el('tbody');
+  res.rows.slice(0, TABLE_ROWS).forEach(r => {
+    const tr = el('tr'), s = r.stats;
+    tr.appendChild(el('td', '', r.label));
+    tr.appendChild(el('td', 'dim', r.type));
+    tr.appendChild(el('td', 'num', String(r.n)));
+    tr.appendChild(el('td', 'num dim', String(r.missing)));
+    if (r.type === 'text'){
+      const m = r.text;
+      const modeTxt = !m ? '-' : (m.count === 1 ? 'all unique' : m.value + ' (x' + m.count + ')');
+      tr.appendChild(el('td', 'dim', '-'));   // mean
+      tr.appendChild(el('td', 'dim', '-'));   // median
+      tr.appendChild(el('td', '', modeTxt.length > 32 ? modeTxt.slice(0, 31) + '...' : modeTxt));
+      tr.appendChild(el('td', 'dim', '-'));   // MAD
+      tr.appendChild(el('td', 'num dim', '-'));  // flagged
+    } else {
+      tr.appendChild(el('td', 'num', s ? fmt(s.mean) : '-'));
+      tr.appendChild(el('td', 'num', s ? fmt(s.median) : '-'));
+      tr.appendChild(el('td', 'num', s ? fmt(s.mode.value) + (s.mode.binned ? ' (binned)' : '') : '-'));
+      tr.appendChild(el('td', 'num', s ? fmt(s.mad) : '-'));
+      const f = el('td', 'num', r.note ? r.note : String(r.flagged));
+      if (r.flagged > 0) f.style.fontWeight = '700'; else f.className += ' dim';
+      tr.appendChild(f);
+    }
+    tb.appendChild(tr);
+  });
+  t.appendChild(tb);
+  $('statIdx').textContent = res.rows.length + (state.mode === 'columns' ? ' COLUMNS' : ' ROWS');
+  $('statNote').textContent = res.rows.length > TABLE_ROWS ? 'Showing the first ' + TABLE_ROWS + ' of ' + res.rows.length + '. All of them are scanned.' : '';
+}
+
+function renderRank(res){
+  const sec = $('rankSec'), box = $('rank'); clear(box);
+  const list = res.rows.filter(r => r.type === 'numeric' && r.stats).sort((a, b) => b.stats.median - a.stats.median);
+  if (state.mode !== 'columns' || list.length < 2){ sec.hidden = true; return; }
+  sec.hidden = false;
+  const max = Math.max(...list.map(r => Math.abs(r.stats.median))) || 1;
+  list.slice(0, 20).forEach((r, k) => {
+    const row = el('div', 'rank-row'), name = el('div', 'rank-name', r.label);
+    if (k === 0) name.appendChild(el('span', 'tag', 'Slowest'));
+    const track = el('div', 'rank-track'), fill = el('div', 'rank-fill');
+    fill.style.width = Math.max(1, Math.abs(r.stats.median) / max * 100) + '%';
+    track.appendChild(fill);
+    row.appendChild(name); row.appendChild(track); row.appendChild(el('div', 'rank-val', fmt(r.stats.median)));
+    box.appendChild(row);
+  });
+}
+
+function renderFlags(res){
+  const box = $('flagBox'); clear(box);
+  $('flagIdx').textContent = res.flags.length + ' FLAGGED';
+  $('export').hidden = res.flags.length === 0;
+  if (!res.flags.length){ box.appendChild(el('div', 'sub', 'Nothing flagged at this threshold. Lower the sensitivity threshold to be stricter.')); return; }
+  const wrap = el('div', 'scroll'), t = el('table'), thead = el('thead'), hr = el('tr');
+  ['Cell', state.mode === 'columns' ? 'Column' : 'Row', 'Value', 'Typical (median)', 'Score', 'Reason'].forEach(h => hr.appendChild(el('th', '', h)));
+  thead.appendChild(hr); t.appendChild(thead);
+  const tb = el('tbody');
+  res.flags.slice(0, FLAG_ROWS).forEach(f => {
+    const tr = el('tr'), c = el('td'), b = el('button', 'linkbtn', f.addr);
+    b.type = 'button'; b.addEventListener('click', () => locate(f.i, f.j));
+    c.appendChild(b); tr.appendChild(c);
+    tr.appendChild(el('td', '', f.group));
+    const v = typeof f.value === 'number' ? fmt(f.value) : (f.value.length > 40 ? f.value.slice(0, 39) + '...' : f.value);
+    tr.appendChild(el('td', 'num', v));
+    tr.appendChild(el('td', 'num dim', f.center === null ? '-' : fmt(f.center)));
+    tr.appendChild(el('td', 'num', f.score === null ? '-' : (f.score > 0 ? '+' : '') + f.score.toFixed(1)));
+    tr.appendChild(el('td', '', f.reason));
+    tb.appendChild(tr);
+  });
+  t.appendChild(tb); wrap.appendChild(t); box.appendChild(wrap);
+  if (res.flags.length > FLAG_ROWS) box.appendChild(el('div', 'sub', 'Showing the first ' + FLAG_ROWS + ' of ' + res.flags.length + '. The export contains all of them.'));
+  box.appendChild(el('div', 'sub', 'Tap a cell reference to jump to it in the preview below.'));
+}
+
+function renderPreview(res){
+  const t = $('preview'); clear(t);
+  const thead = el('thead'), hr = el('tr');
+  hr.appendChild(el('th', '', '#'));
+  model.cols.forEach(c => hr.appendChild(el('th', '', c.letter + ' ' + c.name)));
+  thead.appendChild(hr); t.appendChild(thead);
+  const tb = el('tbody'), shown = model.cells.slice(0, PREVIEW_ROWS);
+  shown.forEach(r => {
+    const tr = el('tr');
+    tr.appendChild(el('td', 'rn', String(r[0].sheetRow)));
+    r.forEach(c => {
+      const td = el('td', c.num !== null ? 'num' : '', c.empty ? '' : (c.text.length > 40 ? c.text.slice(0, 39) + '...' : c.text));
+      td.id = 'c_' + c.i + '_' + c.j;
+      const f = res.flagMap.get(c.i + '_' + c.j);
+      if (f){ td.className += ' cell-flag' + (f.kind === 'nn' ? ' nn' : ''); td.title = f.reason; }
+      tr.appendChild(td);
+    });
+    tb.appendChild(tr);
+  });
+  t.appendChild(tb);
+  $('prevIdx').textContent = model.cells.length > PREVIEW_ROWS ? 'FIRST ' + PREVIEW_ROWS + ' OF ' + model.cells.length + ' ROWS' : model.cells.length + ' ROWS';
+}
+
+function locate(i, j){
+  const td = document.getElementById('c_' + i + '_' + j);
+  if (!td){ msg('That cell is outside the preview. See the export for its location.'); return; }
+  td.scrollIntoView({ block:'center', inline:'center', behavior:'smooth' });
+  td.classList.add('locate'); setTimeout(() => td.classList.remove('locate'), 1600);
+}
+
+function exportCSV(){
+  if (!lastRes) return;
+  const q = s => { s = String(s); if (/^[=+@]/.test(s) || /^-[^0-9.]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+  const lines = ['cell,group,value,typical_median,score,reason'];
+  lastRes.flags.forEach(f => lines.push([q(f.addr), q(f.group), q(f.value), f.center === null ? '' : f.center, f.score === null ? '' : f.score.toFixed(2), q(f.reason)].join(',')));
+  const blob = new Blob([lines.join('\n')], { type:'text/csv' }), a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'anomaly_flags.csv';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/* ---------- loading ---------- */
+function setFileline(text, sub){
+  const f = $('fileline'); clear(f); f.hidden = false;
+  f.appendChild(el('b', '', text)); if (sub) f.appendChild(document.createTextNode('  ' + sub));
+}
+
+function useSheet(name){
+  const ws = state.wb.Sheets[name]; let aoa = [], offR = 0, offC = 0;
+  if (ws && ws['!ref']){
+    const rg = XLSX.utils.decode_range(ws['!ref']); offR = rg.s.r; offC = rg.s.c;
+    aoa = XLSX.utils.sheet_to_json(ws, { header:1, raw:true, defval:null, blankrows:true });
+  }
+  state.raw = aoa; state.offR = offR; state.offC = offC;
+  buildModel(); render();
+}
+
+function setWorkbook(wb, fname){
+  state.wb = wb; state.name = fname;
+  const sel = $('sheet'); clear(sel);
+  wb.SheetNames.forEach(n => { const o = el('option', '', n); o.value = n; sel.appendChild(o); });
+  $('sheetField').hidden = wb.SheetNames.length < 2;
+  setFileline(fname, wb.SheetNames.length + (wb.SheetNames.length === 1 ? ' sheet' : ' sheets'));
+  msg('');
+  useSheet(wb.SheetNames[0]);
+}
+
+function handleFile(file){
+  if (!file) return;
+  if (typeof XLSX === 'undefined'){ msg('The spreadsheet library did not load. Check your internet connection and reload.', true); return; }
+  const ext = (file.name.split('.').pop() || '').toLowerCase(), fr = new FileReader();
+  fr.onerror = () => msg('Could not read that file.', true);
+  try {
+    if (['csv', 'tsv', 'txt'].includes(ext)){
+      fr.onload = () => {
+        try {
+          const text = String(fr.result).replace(/^\uFEFF/, ''), first = text.split(/\r?\n/, 1)[0] || '';
+          const cnt = ch => first.split(ch).length - 1;
+          const delim = [[',', cnt(',')], [';', cnt(';')], ['\t', cnt('\t')]].sort((a, b) => b[1] - a[1])[0][0];
+          setWorkbook(XLSX.read(text, { type:'string', FS:delim, cellDates:true }), file.name);
+        } catch (e){ msg('Could not parse that file.', true); }
+      };
+      fr.readAsText(file);
+    } else {
+      fr.onload = () => {
+        try { setWorkbook(XLSX.read(new Uint8Array(fr.result), { type:'array', cellDates:true }), file.name); }
+        catch (e){ msg('Could not parse that file. Is it a spreadsheet?', true); }
+      };
+      fr.readAsArrayBuffer(file);
+    }
+  } catch (e){ msg('Could not read that file.', true); }
+}
+
+/* demo: seeded so it is identical every time */
+function mulberry32(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function demoData(){
+  const rnd = mulberry32(7);
+  const gauss = () => { let u = 0, v = 0; while (!u) u = rnd(); while (!v) v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  const st = [['Wheel Press', 48, 3], ['Axle Mount', 72, 4], ['Bearing Fit', 45, 3], ['Inspection', 38, 2.5], ['Packing', 30, 2]];
+  const rows = [['Shift ID', 'Shift', ...st.map(s => s[0] + ' (s)')]], shifts = ['Early', 'Late', 'Night'];
+  for (let k = 1; k <= 40; k++){
+    const r = ['S' + String(k).padStart(2, '0'), shifts[(k - 1) % 3]];
+    st.forEach(s => r.push(Math.round((s[1] + gauss() * s[2]) * 10) / 10));
+    rows.push(r);
+  }
+  rows[17][3] = 190.4; rows[9][5] = 3.1; rows[30][6] = 'n/a'; rows[22][2] = 141.0; rows[35][4] = 12.6;
+  return rows;
+}
+function loadDemo(){
+  state.wb = null; state.raw = demoData(); state.offR = 0; state.offC = 0; state.name = 'demo';
+  $('sheetField').hidden = true;
+  setFileline('DEMO: STATION CYCLE TIMES', '40 shifts, 5 stations, 5 planted anomalies');
+  msg(''); buildModel(); render();
+}
+
+/* ---------- events ---------- */
+const drop = $('drop');
+['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('drag'); }));
+['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('drag'); }));
+drop.addEventListener('drop', e => handleFile(e.dataTransfer.files[0]));
+drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); $('file').click(); } });
+$('file').addEventListener('change', e => { handleFile(e.target.files[0]); e.target.value = ''; });
+$('demo').addEventListener('click', loadDemo);
+$('sheet').addEventListener('change', e => useSheet(e.target.value));
+$('hdr').addEventListener('change', () => { buildModel(); render(); });
+$('sens').addEventListener('input', e => { $('sensVal').textContent = parseFloat(e.target.value).toFixed(1); if (model) render(); });
+function setMode(m){
+  state.mode = m;
+  $('modeCols').setAttribute('aria-pressed', m === 'columns'); $('modeRows').setAttribute('aria-pressed', m === 'rows');
+  $('modeHint').textContent = m === 'columns'
+    ? 'By column suits tables with one measure per column, for example one station per column.'
+    : 'By row compares cells inside each row, so columns must share a unit and a similar typical level. Columns with different levels, like stations with different cycle times, will be flagged often. Use by column for those.';
+  if (model) render();
+}
+$('modeCols').addEventListener('click', () => setMode('columns'));
+$('modeRows').addEventListener('click', () => setMode('rows'));
+$('export').addEventListener('click', exportCSV);
+</script>
+</body>
+</html>
