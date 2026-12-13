@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TPO_SOLAR_LEASING</title>
+    <style>
+        :root {
+            --bg: #ffffff;
+            --fg: #000000;
+            --border: 2px solid #000000;
+            --font-sans: 'Helvetica Neue', Arial, sans-serif;
+            --font-mono: 'Courier New', Courier, monospace;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background-color: var(--bg);
+            color: var(--fg);
+            font-family: var(--font-sans);
+            text-transform: uppercase;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        header {
+            border-bottom: var(--border);
+            padding: 1.5rem;
+            font-family: var(--font-mono);
+            font-weight: bold;
+            background: var(--fg);
+            color: var(--bg);
+            display: flex;
+            align-items: center;
+        }
+
+        .dashboard-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            flex-grow: 1;
+            overflow: hidden;
+        }
+
+        @media (max-width: 768px) {
+            .dashboard-container { grid-template-columns: 1fr; overflow-y: auto; }
+            body { height: auto; overflow: auto; }
+        }
+
+        /* LEFT PANEL */
+        .controls-panel {
+            border-right: var(--border);
+            padding: 2rem 3rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.6rem;
+            overflow-y: auto;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+        }
+
+        .control-header {
+            display: flex;
+            justify-content: space-between;
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+            font-weight: bold;
+            border-bottom: 1px solid var(--fg);
+            padding-bottom: 0.4rem;
+        }
+
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+
+        input[type=range]:focus { outline: none; }
+
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 28px;
+            width: 14px;
+            background: var(--fg);
+            cursor: ew-resize;
+            margin-top: -13px;
+            border: 1px solid var(--bg);
+        }
+
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 3px;
+            cursor: pointer;
+            background: var(--fg);
+        }
+
+        /* RIGHT PANEL */
+        .output-panel {
+            padding: 3rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            position: relative;
+        }
+
+        .output-label {
+            font-family: var(--font-mono);
+            font-size: 1.3rem;
+            letter-spacing: 2px;
+            margin-bottom: 0.5rem;
+        }
+
+        .output-value {
+            font-size: 11vw;
+            font-weight: 900;
+            line-height: 1;
+            letter-spacing: -0.05em;
+        }
+
+        .output-sub {
+            font-family: var(--font-mono);
+            font-size: 0.9rem;
+            margin-top: 1rem;
+            letter-spacing: 1px;
+            opacity: 0.6;
+        }
+
+        @media (max-width: 768px) {
+            .output-value { font-size: 25vw; }
+            .controls-panel { border-right: none; border-bottom: var(--border); }
+        }
+
+        /* TERMINAL LOG */
+        .terminal-log {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            border-top: var(--border);
+            padding: 1.2rem 1.5rem;
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            text-align: left;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.6rem;
+            background: #f4f4f4;
+        }
+
+        .status-warning {
+            color: var(--bg);
+            background: var(--fg);
+            padding: 0.2rem 0.5rem;
+            display: inline-block;
+        }
+
+        .status-marginal {
+            color: var(--fg);
+            background: transparent;
+            border: 1px solid var(--fg);
+            padding: 0.2rem 0.5rem;
+            display: inline-block;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <span>TPO_SOLAR_LEASING</span>
+    </header>
+
+    <div class="dashboard-container">
+        <!-- LEFT: INPUTS -->
+        <div class="controls-panel">
+
+            <div class="control-group">
+                <div class="control-header">
+                    <label for="system-size">SYSTEM SIZE (KW)</label>
+                    <span id="val-system-size">8.0</span>
+                </div>
+                <input type="range" id="system-size" min="2" max="30" step="0.5" value="8">
+            </div>
+
+            <div class="control-group">
+                <div class="control-header">
+                    <label for="cost-watt">ASSET COST PER WATT ($)</label>
+                    <span id="val-cost-watt">2.50</span>
+                </div>
+                <input type="range" id="cost-watt" min="1.50" max="4.00" step="0.05" value="2.50">
+            </div>
+
+            <div class="control-group">
+                <div class="control-header">
+                    <label for="production">ANNUAL PRODUCTION (KWH/KW)</label>
+                    <span id="val-production">1400</span>
+                </div>
+                <!-- Specific yield: typical range 900–1800 kWh/kWp depending on location -->
+                <input type="range" id="production" min="900" max="1800" step="10" value="1400">
+            </div>
+
+            <div class="control-group">
+                <div class="control-header">
+                    <label for="lease-rate">LEASE RATE (¢/KWH)</label>
+                    <span id="val-lease-rate">9.0</span>
+                </div>
+                <!-- Customer pays per kWh generated; typical TPO range 7–15 cents -->
+                <input type="range" id="lease-rate" min="5.0" max="15.0" step="0.1" value="9.0">
+            </div>
+
+            <div class="control-group">
+                <div class="control-header">
+                    <label for="escalator">LEASE ESCALATOR (%/YR)</label>
+                    <span id="val-escalator">1.5</span>
+                </div>
+                <!-- Annual lease payment step-up rate -->
+                <input type="range" id="escalator" min="0.0" max="4.0" step="0.1" value="1.5">
+            </div>
+
+            <div class="control-group">
+                <div class="control-header">
+                    <label for="interest-rate">CAPITAL INTEREST RATE (%)</label>
+                    <span id="val-interest-rate">6.5</span>
+                </div>
+                <input type="range" id="interest-rate" min="2.0" max="12.0" step="0.1" value="6.5">
+            </div>
+
+            <div class="control-group">
+                <div class="control-header">
+                    <label for="tax-credit">ITC / TAX CREDIT (%)</label>
+                    <span id="val-tax-credit">30</span>
+                </div>
+                <input type="range" id="tax-credit" min="0" max="50" step="1" value="30">
+            </div>
+
+            <div class="control-group">
+                <div class="control-header">
+                    <label for="om-cost">O&M COST ($/KW/YR)</label>
+                    <span id="val-om-cost">15</span>
+                </div>
+                <!-- Typical TPO O&M: $10–$30/kW/yr -->
+                <input type="range" id="om-cost" min="5" max="40" step="1" value="15">
+            </div>
+
+            <div class="control-group">
+                <div class="control-header">
+                    <label for="default-rate">PORTFOLIO DEFAULT RATE (%)</label>
+                    <span id="val-default-rate">3.0</span>
+                </div>
+                <input type="range" id="default-rate" min="0.0" max="10.0" step="0.1" value="3.0">
+            </div>
+
+            <div class="control-group">
+                <div class="control-header">
+                    <label for="residual">RESIDUAL VALUE ($/W AT YR 25)</label>
+                    <span id="val-residual">0.20</span>
+                </div>
+                <!-- Estimated buyout / salvage value of system at end of contract -->
+                <input type="range" id="residual" min="0.00" max="0.80" step="0.01" value="0.20">
+            </div>
+
+        </div>
+
+        <!-- RIGHT: OUTPUT -->
+        <div class="output-panel">
+            <div class="output-label">PROJECTED I.R.R.</div>
+            <div class="output-value" id="irr-output">--.--%</div>
+            <div class="output-sub" id="npv-output">NPV @ WACC: $--,---</div>
+
+            <div class="terminal-log">
+                <div>
+                    <div>> CALC_STATUS: <span id="sys-status">NOMINAL</span></div>
+                    <div id="payback-period">> EST_BREAKEVEN: --.- YRS</div>
+                    <div id="total-capex">> TOTAL_CAPEX: $--,---</div>
+                </div>
+                <div>
+                    <div>> MODEL_LIFESPAN: 25 YRS</div>
+                    <div>> DEGRADATION_RATE: 0.5%/YR</div>
+                    <div id="yr1-revenue">> YR1_REVENUE: $--,---</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ─── DOM REFS ───────────────────────────────────────────────────────
+        const ids = ['system-size','cost-watt','production','lease-rate','escalator',
+                     'interest-rate','tax-credit','om-cost','default-rate','residual'];
+        const inputs = {};
+        const vals   = {};
+        ids.forEach(id => {
+            inputs[id] = document.getElementById(id);
+            vals[id]   = document.getElementById('val-' + id);
+        });
+
+        const irrOutput     = document.getElementById('irr-output');
+        const npvOutput     = document.getElementById('npv-output');
+        const paybackPeriod = document.getElementById('payback-period');
+        const sysStatus     = document.getElementById('sys-status');
+        const totalCapex    = document.getElementById('total-capex');
+        const yr1Revenue    = document.getElementById('yr1-revenue');
+
+        // ─── DCF / IRR ENGINE ───────────────────────────────────────────────
+
+        /**
+         * Newton-Raphson IRR solver.
+         * @param {number[]} cashflows  Array of cash flows; cf[0] is initial outlay (negative).
+         * @returns {number} IRR as a decimal (e.g. 0.112 = 11.2%), or NaN if no solution.
+         */
+        function solveIRR(cashflows) {
+            const MAX_ITER = 200;
+            const TOLERANCE = 1e-7;
+            let rate = 0.1; // initial guess
+
+            for (let i = 0; i < MAX_ITER; i++) {
+                let npv  = 0;
+                let dnpv = 0;
+                for (let t = 0; t < cashflows.length; t++) {
+                    const disc = Math.pow(1 + rate, t);
+                    npv  += cashflows[t] / disc;
+                    dnpv -= t * cashflows[t] / (disc * (1 + rate));
+                }
+                if (Math.abs(dnpv) < 1e-12) break;
+                const newRate = rate - npv / dnpv;
+                if (Math.abs(newRate - rate) < TOLERANCE) return newRate;
+                rate = newRate;
+                // Guard against divergence
+                if (rate < -0.999) rate = -0.999;
+                if (rate > 10)     rate = 10;
+            }
+            return NaN;
+        }
+
+        /**
+         * NPV at a given discount rate.
+         */
+        function calcNPV(cashflows, rate) {
+            return cashflows.reduce((acc, cf, t) => acc + cf / Math.pow(1 + rate, t), 0);
+        }
+
+        // ─── MAIN CALCULATION ────────────────────────────────────────────────
+        function calculateMetrics() {
+            // Read inputs
+            const systemKW    = parseFloat(inputs['system-size'].value);
+            const costWatt    = parseFloat(inputs['cost-watt'].value);
+            const specificYield = parseFloat(inputs['production'].value);   // kWh/kW/yr
+            const leaseRateCents = parseFloat(inputs['lease-rate'].value);  // ¢/kWh
+            const escalator   = parseFloat(inputs['escalator'].value) / 100;
+            const interestRate = parseFloat(inputs['interest-rate'].value) / 100;
+            const taxCreditPct = parseFloat(inputs['tax-credit'].value) / 100;
+            const omPerKW     = parseFloat(inputs['om-cost'].value);        // $/kW/yr
+            const defaultRate = parseFloat(inputs['default-rate'].value) / 100;
+            const residualPerW = parseFloat(inputs['residual'].value);
+
+            // Update display labels
+            vals['system-size'].innerText   = systemKW.toFixed(1);
+            vals['cost-watt'].innerText     = costWatt.toFixed(2);
+            vals['production'].innerText    = specificYield.toFixed(0);
+            vals['lease-rate'].innerText    = leaseRateCents.toFixed(1);
+            vals['escalator'].innerText     = (escalator * 100).toFixed(1);
+            vals['interest-rate'].innerText = (interestRate * 100).toFixed(1);
+            vals['tax-credit'].innerText    = (taxCreditPct * 100).toFixed(0);
+            vals['om-cost'].innerText       = omPerKW.toFixed(0);
+            vals['default-rate'].innerText  = (defaultRate * 100).toFixed(1);
+            vals['residual'].innerText      = residualPerW.toFixed(2);
+
+            // ── Constants ──
+            const YEARS          = 25;
+            const DEGRADATION    = 0.005; // 0.5%/yr output degradation
+            const leaseRateDollar = leaseRateCents / 100; // $/kWh
+
+            // ── Capital Structure ──
+            const grossCapex   = systemKW * 1000 * costWatt;          // total gross cost $
+            const taxCreditAmt = grossCapex * taxCreditPct;            // ITC reduces effective cost
+            const netCapex     = grossCapex - taxCreditAmt;            // net equity/debt outlay
+
+            // ── Year 0 cash flow ──
+            // Negative outlay, partially offset by ITC received at commissioning
+            const cf0 = -netCapex;
+
+            // ── Annual Cash Flows (Years 1–25) ──
+            const cashflows = [cf0];
+            let cumCF       = cf0;
+            let breakeven   = null;
+
+            const omBaseAnnual = omPerKW * systemKW; // base O&M escalates at 2%/yr
+
+            for (let t = 1; t <= YEARS; t++) {
+                // Production degrades each year
+                const degradationFactor = Math.pow(1 - DEGRADATION, t - 1);
+                const annualKWh = systemKW * specificYield * degradationFactor;
+
+                // Revenue: lease rate escalates annually, reduced by portfolio default rate
+                const leaseRateThisYear = leaseRateDollar * Math.pow(1 + escalator, t - 1);
+                const grossRevenue = annualKWh * leaseRateThisYear;
+                const netRevenue   = grossRevenue * (1 - defaultRate);
+
+                // O&M escalates at 2%/yr (industry standard)
+                const omThisYear = omBaseAnnual * Math.pow(1.02, t - 1);
+
+                // Debt service: simple interest on outstanding principal
+                // Modelled as interest-only on net capex (common in TPO structures)
+                const debtService = netCapex * interestRate;
+
+                // Net annual cash flow
+                let annualCF = netRevenue - omThisYear - debtService;
+
+                // In final year, add residual/salvage value
+                if (t === YEARS) {
+                    const residualValue = systemKW * 1000 * residualPerW;
+                    annualCF += residualValue;
+                }
+
+                cashflows.push(annualCF);
+
+                // Payback tracking
+                cumCF += annualCF;
+                if (breakeven === null && cumCF >= 0) {
+                    // Linear interpolation for fractional year
+                    const prevCumCF = cumCF - annualCF;
+                    breakeven = t - 1 + (-prevCumCF / annualCF);
+                }
+            }
+
+            // ── Solve IRR ──
+            const irr = solveIRR(cashflows);
+            const npv = calcNPV(cashflows, interestRate); // NPV at WACC
+
+            // ── Update UI ──
+            const irrPct = irr * 100;
+
+            if (isNaN(irr) || !isFinite(irr)) {
+                irrOutput.innerText = 'N/A';
+            } else {
+                irrOutput.innerText = irrPct.toFixed(1) + '%';
+            }
+
+            const npvFormatted = npv >= 0
+                ? '$' + Math.round(npv).toLocaleString()
+                : '-$' + Math.round(Math.abs(npv)).toLocaleString();
+            npvOutput.innerText = `NPV @ WACC: ${npvFormatted}`;
+
+            paybackPeriod.innerText = breakeven !== null
+                ? `> EST_BREAKEVEN: ${breakeven.toFixed(1)} YRS`
+                : '> EST_BREAKEVEN: >25 YRS';
+
+            totalCapex.innerText = `> TOTAL_CAPEX: $${Math.round(grossCapex).toLocaleString()}`;
+
+            const yr1 = cashflows[1] + netCapex * interestRate; // gross revenue proxy
+            yr1Revenue.innerText = `> YR1_REVENUE: $${Math.round(cashflows[1] >= 0 ? yr1 : 0).toLocaleString()}`;
+
+            // Status logic
+            if (isNaN(irr) || irrPct < 6.0) {
+                sysStatus.innerHTML = '<span class="status-warning">CRITICAL — UNINVESTABLE</span>';
+                irrOutput.style.color = '#fff';
+                irrOutput.style.backgroundColor = '#000';
+            } else if (irrPct < 9.0) {
+                sysStatus.innerHTML = '<span class="status-marginal">MARGINAL</span>';
+                irrOutput.style.color = '#000';
+                irrOutput.style.backgroundColor = 'transparent';
+            } else {
+                sysStatus.innerHTML = 'NOMINAL';
+                irrOutput.style.color = '#000';
+                irrOutput.style.backgroundColor = 'transparent';
+            }
+        }
+
+        // Attach listeners
+        ids.forEach(id => inputs[id].addEventListener('input', calculateMetrics));
+
+        // Initial run
+        calculateMetrics();
+    </script>
+</body>
+</html>
