@@ -37,41 +37,19 @@
             -webkit-font-smoothing: antialiased;
         }
 
-        /* ── HEADER ── */
-        header {
-            border-bottom: 1px solid var(--line-bright);
-            padding: 18px 24px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 16px;
-            flex-wrap: wrap;
-            flex-shrink: 0;
+        .stepper {
+            display: grid;
+            grid-template-columns: 36px 1fr 36px;
+            align-items: stretch;
+            border: 1px solid var(--line-bright);
+            margin-top: 2px;
         }
-
-        .brand { display: flex; align-items: baseline; gap: 14px; }
-        .brand .title { font-size: 18px; font-weight: 700; letter-spacing: 0.02em; }
-        .brand .title span { color: var(--ink-dim); font-weight: 400; }
-        .brand .sub { font-size: 10px; letter-spacing: 0.1em; color: var(--ink-faint); }
-
-        .fleet-header-control {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            font-size: 11px;
-            color: var(--ink-dim);
-        }
-
-        .fleet-note { font-size: 10px; color: var(--ink-faint); letter-spacing: 0.06em; }
-
-        .stepper { display: flex; align-items: stretch; border: 1px solid var(--line-bright); }
 
         .stepper button {
             background: transparent;
             color: var(--ink);
             border: none;
-            width: 32px;
-            height: 32px;
+            height: 30px;
             font-size: 14px;
             cursor: pointer;
             display: flex;
@@ -82,15 +60,16 @@
         .stepper button:hover { background: #fff; color: #000; }
 
         .stepper input[type=number] {
-            width: 60px;
-            height: 32px;
+            width: 100%;
+            height: 30px;
             border: none;
             border-left: 1px solid var(--line-bright);
             border-right: 1px solid var(--line-bright);
             background: var(--panel);
             color: var(--ink);
             font-family: inherit;
-            font-size: 13px;
+            font-size: 12px;
+            font-weight: 600;
             text-align: center;
             outline: none;
             -moz-appearance: textfield;
@@ -105,7 +84,7 @@
         /* ── MAIN LAYOUT ── */
         .dashboard-container {
             display: grid;
-            grid-template-columns: 36% 64%;
+            grid-template-columns: clamp(250px, 21vw, 290px) 1fr;
             flex-grow: 1;
             min-height: 0;
             overflow: hidden;
@@ -114,10 +93,10 @@
         /* ── LEFT PANEL: CONTROLS ── */
         .controls-panel {
             border-right: 1px solid var(--line-bright);
-            padding: 20px 24px 28px;
+            padding: 14px 18px 22px;
             display: flex;
             flex-direction: column;
-            gap: 16px;
+            gap: 12px;
             overflow-y: auto;
             background: var(--bg);
         }
@@ -139,13 +118,14 @@
             display: flex;
             justify-content: space-between;
             align-items: baseline;
-            font-size: 11px;
+            font-size: 10px;
+            letter-spacing: 0.02em;
             border-bottom: 1px solid var(--line);
             padding-bottom: 4px;
             gap: 8px;
         }
 
-        .control-header > :first-child { color: var(--ink-dim); }
+        .control-header > :first-child { color: var(--ink-dim); min-width: 0; }
         .control-header > :last-child { color: var(--ink); font-weight: 600; white-space: nowrap; }
 
         /* Segmented Toggle Buttons */
@@ -161,8 +141,8 @@
             color: var(--ink-dim);
             border: none;
             border-right: 1px solid var(--line-bright);
-            padding: 9px 4px;
-            font-size: 10px;
+            padding: 7px 2px;
+            font-size: 9.5px;
             letter-spacing: 0.08em;
             text-transform: uppercase;
             cursor: pointer;
@@ -220,28 +200,24 @@
         /* KPI STRIP */
         .kpi-strip {
             display: grid;
-            grid-template-columns: 1.55fr 1.15fr repeat(4, 1fr);
+            grid-template-columns: 2.2fr 1.4fr repeat(4, 1fr);
             border-bottom: 1px solid var(--line-bright);
             flex-shrink: 0;
-            background: var(--panel);
+            background: var(--panel-2);
         }
 
         .kpi-cell {
-            padding: 12px 14px;
+            padding: 8px 14px;
             border-right: 1px solid var(--line);
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            gap: 5px;
+            gap: 0;
             min-width: 0;
         }
 
         .kpi-cell:last-child { border-right: none; }
-
-        .kpi-cell.primary-kpi {
-            border-right: 1px solid var(--line-bright);
-            background: var(--panel-2);
-        }
+        .kpi-cell.primary-kpi { background: transparent; border-right: 1px solid var(--line); }
 
         .kpi-label {
             font-size: 9px;
@@ -252,22 +228,22 @@
             text-overflow: ellipsis;
         }
 
-        .kpi-value {
-            font-size: clamp(14px, 1.55vw, 20px);
+        .kpi-main { display: flex; align-items: baseline; gap: 4px 8px; flex-wrap: wrap; min-width: 0; }
+
+        .kpi-value, .kpi-cell.primary-kpi .kpi-value {
+            font-size: 13px;
             font-weight: 600;
-            line-height: 1.1;
-            letter-spacing: -0.02em;
+            line-height: 1.5;
+            letter-spacing: -0.01em;
             white-space: nowrap;
         }
-
-        .kpi-cell.primary-kpi .kpi-value { font-size: clamp(24px, 2.8vw, 34px); }
 
         .kpi-sub { font-size: 10px; color: var(--ink-dim); white-space: nowrap; }
 
         .status-badge {
-            font-size: 10px;
+            font-size: 9px;
             letter-spacing: 0.06em;
-            padding: 2px 8px;
+            padding: 1px 6px;
             display: inline-block;
             width: fit-content;
         }
@@ -294,7 +270,7 @@
             color: var(--ink-dim);
             border: none;
             border-right: 1px solid var(--line);
-            padding: 11px 18px;
+            padding: 9px 16px;
             font-size: 10px;
             letter-spacing: 0.1em;
             text-transform: uppercase;
@@ -313,7 +289,7 @@
             position: relative;
             display: flex;
             flex-direction: column;
-            padding: 12px 16px;
+            padding: 10px 14px;
             overflow: hidden;
         }
 
@@ -322,7 +298,7 @@
             flex-direction: column;
             height: 100%;
             min-height: 0;
-            gap: 12px;
+            gap: 10px;
         }
 
         .tab-pane.active { display: flex; }
@@ -340,7 +316,7 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 7px 12px;
+            padding: 6px 12px;
             border-bottom: 1px solid var(--line);
             background: var(--panel-2);
             font-size: 10px;
@@ -371,6 +347,7 @@
 
         .swatch-solid { background: var(--ink); }
         .swatch-white { background: var(--panel); }
+        .swatch-light { background: rgba(234, 234, 234, 0.3); }
         .swatch-hatch {
             background: repeating-linear-gradient(-45deg, var(--ink), var(--ink) 1.2px, var(--panel) 1.2px, var(--panel) 3.8px);
         }
@@ -387,14 +364,19 @@
             border-left: none;
             border-right: none;
         }
-        .swatch-line-dashed {
-            width: 14px;
-            height: 0;
-            border-top: 2px dashed var(--ink);
-            border-bottom: none;
-            border-left: none;
-            border-right: none;
+
+        .legend-btn {
+            background: transparent;
+            color: var(--ink-dim);
+            border: 1px solid var(--line-bright);
+            padding: 2px 8px;
+            font-size: 9px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            cursor: pointer;
         }
+        .legend-btn:hover { color: var(--ink); }
+        .legend-btn[aria-pressed="true"] { background: var(--ink); color: #000; }
 
         .chart-body {
             flex-grow: 1;
@@ -410,18 +392,21 @@
         /* TERMINAL FOOTER */
         .terminal-footer {
             border-top: 1px solid var(--line-bright);
-            padding: 10px 16px;
             font-size: 10px;
             letter-spacing: 0.04em;
             color: var(--ink-dim);
             display: grid;
-            grid-template-columns: repeat(5, 1fr);
-            gap: 8px;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 0;
+            padding: 0;
             background: var(--panel-2);
             flex-shrink: 0;
         }
 
-        .term-item { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .term-item { padding: 8px 14px; border-right: 1px solid var(--line); white-space: normal; overflow: visible; }
+        .term-item:last-child { border-right: none; }
+        .tk { display: block; font-size: 9px; letter-spacing: 0.1em; color: var(--ink-dim); }
+        .tv { display: block; font-size: 13px; font-weight: 600; color: var(--ink); letter-spacing: -0.01em; white-space: nowrap; }
 
         /* FLOATING TOOLTIP */
         #chart-tooltip {
@@ -438,65 +423,9 @@
             white-space: pre;
         }
 
-        /* ── COMPACT LAYOUT ── */
-        header { padding: 8px 16px; gap: 12px; }
-        .brand { gap: 10px; }
-        .brand .title { font-size: 13px; }
-        .brand .sub { font-size: 9px; }
-        .fleet-header-control { gap: 8px; font-size: 10px; }
-        .stepper button { width: 26px; height: 24px; font-size: 13px; }
-        .stepper input[type=number] { width: 52px; height: 24px; font-size: 12px; }
-
-        .dashboard-container { grid-template-columns: clamp(250px, 21vw, 290px) 1fr; }
-        .controls-panel { padding: 14px 18px 22px; gap: 12px; }
-        .control-header { font-size: 10px; letter-spacing: 0.02em; }
-        .control-header > :first-child { min-width: 0; }
-        .seg-btn { padding: 7px 2px; font-size: 9.5px; }
-
-        .kpi-cell { padding: 7px 12px; gap: 2px; }
-        .kpi-main { display: flex; align-items: baseline; gap: 4px 8px; flex-wrap: wrap; min-width: 0; }
-        .kpi-value { font-size: clamp(14px, 1.35vw, 18px); }
-        .kpi-cell.primary-kpi .kpi-value { font-size: clamp(20px, 2.1vw, 26px); }
-        .status-badge { font-size: 9px; padding: 1px 6px; }
-
-        .tab-btn { padding: 9px 16px; }
-        .viz-stage { padding: 10px 14px; }
-        .tab-pane { gap: 10px; }
-        .chart-header { padding: 6px 12px; }
-
-        .terminal-footer { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0; padding: 0; }
-        .term-item { padding: 8px 14px; border-right: 1px solid var(--line); white-space: normal; overflow: visible; }
-        .term-item:last-child { border-right: none; }
-        .tk { display: block; font-size: 9px; letter-spacing: 0.1em; color: var(--ink-dim); }
-        .tv { display: block; font-size: 13px; font-weight: 600; color: var(--ink); letter-spacing: -0.01em; white-space: nowrap; }
-
-        /* ── KPI STRIP MATCHES FOOTER ── */
-        .kpi-strip { grid-template-columns: 2.2fr 1.4fr repeat(4, 1fr); background: var(--panel-2); }
-        .kpi-cell { padding: 8px 14px; gap: 0; border-right: 1px solid var(--line); }
-        .kpi-cell.primary-kpi { background: transparent; border-right: 1px solid var(--line); }
-        .kpi-cell:last-child { border-right: none; }
-        .kpi-label { font-size: 9px; letter-spacing: 0.1em; color: var(--ink-dim); }
-        .kpi-value, .kpi-cell.primary-kpi .kpi-value { font-size: 13px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.5; }
-        .kpi-sub { font-size: 10px; }
-
-        .swatch-light { background: rgba(234, 234, 234, 0.3); }
-        .legend-btn {
-            background: transparent;
-            color: var(--ink-dim);
-            border: 1px solid var(--line-bright);
-            padding: 2px 8px;
-            font-size: 9px;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            cursor: pointer;
-        }
-        .legend-btn:hover { color: var(--ink); }
-        .legend-btn[aria-pressed="true"] { background: var(--ink); color: #000; }
-
         /* ── RESPONSIVE ── */
         @media (max-width: 960px) {
             body { height: auto; overflow: auto; }
-            header { flex-direction: column; align-items: flex-start; }
             .dashboard-container { grid-template-columns: 1fr; overflow: visible; }
             .controls-panel {
                 border-right: none;
@@ -518,22 +447,6 @@
 </head>
 <body>
 
-    <!-- HEADER -->
-    <header>
-        <div class="brand">
-            <div class="title">EV LEASING SIMULATOR</div>
-            <div class="sub">PRE-TAX MODEL</div>
-        </div>
-        <div class="fleet-header-control" title="Scales capex and NPV">
-            <label for="fleet-size">FLEET SIZE (VEHICLES):</label>
-            <div class="stepper">
-                <button type="button" id="fleet-dec" aria-label="Decrease fleet size">-</button>
-                <input type="number" id="fleet-size" min="1" max="500" step="1" value="20">
-                <button type="button" id="fleet-inc" aria-label="Increase fleet size">+</button>
-            </div>
-        </div>
-    </header>
-
     <!-- MAIN DASHBOARD -->
     <div class="dashboard-container">
 
@@ -541,6 +454,18 @@
         <aside class="controls-panel">
 
             <div class="section-divider">ASSET &amp; LEASE TERMS</div>
+
+            <div class="control-group" title="Scales capex and NPV">
+                <div class="control-header">
+                    <label for="fleet-size">FLEET SIZE (VEHICLES)</label>
+                    <span id="val-fleet-size">20 VEH</span>
+                </div>
+                <div class="stepper">
+                    <button type="button" id="fleet-dec" aria-label="Decrease fleet size">-</button>
+                    <input type="number" id="fleet-size" min="1" max="500" step="1" value="20">
+                    <button type="button" id="fleet-inc" aria-label="Increase fleet size">+</button>
+                </div>
+            </div>
 
             <div class="control-group">
                 <div class="control-header">
@@ -701,7 +626,7 @@
                     </div>
                 </div>
 
-                                <!-- TAB 2: ANNUAL BREAKDOWN -->
+                <!-- TAB 2: ANNUAL BREAKDOWN -->
                 <div class="tab-pane" id="pane-annual">
 
                     <div class="chart-card">
@@ -957,6 +882,7 @@
         }
 
         function updateLabels(p) {
+            document.getElementById('val-fleet-size').textContent = p.fleet + ' VEH';
             valEls['cost-vehicle'].textContent = '€' + p.cost.toLocaleString();
             document.getElementById('val-lease-term').textContent = p.leaseTerm + ' MO';
             document.getElementById('val-cycles').textContent = p.cycles + (p.cycles === 1 ? ' CYCLE' : ' CYCLES');
@@ -1440,7 +1366,7 @@
             const statusEl = document.getElementById('kpi-status');
             const minDSCR = res.lev.minDSCR;
             if (isNaN(res.irr) || res.irr < p.hurdle - 0.02 || (p.ltv > 0 && minDSCR !== null && minDSCR < 1.0)) {
-                statusEl.textContent = 'CRITICAL // UNINVESTABLE';
+                statusEl.textContent = 'CRITICAL';
                 statusEl.className = 'status-badge status-critical';
             } else if (res.irr < p.hurdle || (p.ltv > 0 && minDSCR !== null && minDSCR < 1.2)) {
                 statusEl.textContent = 'MARGINAL';
