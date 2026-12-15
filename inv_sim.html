@@ -26,32 +26,10 @@
     overflow-x: hidden;
   }
 
-  header {
-    border-bottom: 4px solid var(--black);
-    padding: 24px 40px;
-    display: flex;
-    align-items: baseline;
-    gap: 20px;
-  }
-
-  header h1 {
-    font-family: 'Bebas Neue', sans-serif;
-    font-size: clamp(32px, 5vw, 64px);
-    letter-spacing: 4px;
-    line-height: 1;
-  }
-
-  header span {
-    font-size: 11px;
-    color: var(--gray);
-    letter-spacing: 2px;
-    text-transform: uppercase;
-  }
-
   .layout {
     display: grid;
     grid-template-columns: 320px 1fr;
-    min-height: calc(100vh - 97px);
+    min-height: 100vh;
   }
 
   /* SIDEBAR */
@@ -284,16 +262,6 @@
     flex-shrink: 0;
   }
 
-  .status-line {
-    padding: 8px 40px;
-    border-top: var(--border);
-    font-size: 10px;
-    letter-spacing: 2px;
-    color: var(--gray);
-    display: flex;
-    justify-content: space-between;
-  }
-
   .idle-state {
     display: flex;
     align-items: center;
@@ -311,11 +279,6 @@
 </style>
 </head>
 <body>
-
-<header>
-  <h1>MONTE CARLO // INVESTMENT SIMULATOR</h1>
-  <span>Stochastic Projection Engine v1.0</span>
-</header>
 
 <div class="layout">
   <aside class="sidebar">
@@ -399,11 +362,6 @@
         CONFIGURE PARAMETERS AND RUN SIMULATION
       </div>
     </div>
-
-    <div class="status-line">
-      <span id="status-left">AWAITING INPUT</span>
-      <span id="status-right">MONTE CARLO // STOCHASTIC PROJECTION</span>
-    </div>
   </main>
 </div>
 
@@ -447,11 +405,8 @@
     const nSims     = parseInt(document.getElementById('nSims').value);
 
     if (!isFinite(initInv) || initInv <= 0 || !isFinite(benchmark) || benchmark < 0) {
-      document.getElementById('status-left').textContent = 'INVALID INPUT: INITIAL INVESTMENT MUST BE > 0, BENCHMARK >= 0';
       return;
     }
-
-    document.getElementById('status-left').textContent = 'COMPUTING...';
 
     setTimeout(() => {
       // Monte Carlo
@@ -611,8 +566,6 @@
           <span class="bar-val">${fmt(item.val)}</span>
         </div>
       `).join('');
-
-      document.getElementById('status-left').textContent = `SIMULATION COMPLETE — ${nSims.toLocaleString()} RUNS`;
     }, 50);
   }
 </script>
