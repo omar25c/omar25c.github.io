@@ -1,0 +1,1950 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ISO 14040 Material Flow Simulator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-page: #FAF8F5;
+            --bg-card: #FFFFFF;
+            --border-soft: #E8E3DC;
+            --shadow-soft: 0 4px 20px rgba(45, 42, 38, 0.045);
+            --shadow-hover: 0 8px 26px rgba(45, 42, 38, 0.08);
+            --text-primary: #2E3036;
+            --text-secondary: #6E737D;
+
+            /* Semantic Pastels */
+            --sage-bg: #DDF0E4;
+            --sage-accent: #4B8563;
+            --lavender-bg: #EAE4F7;
+            --lavender-accent: #6C5CA6;
+            --peach-bg: #FDE9DC;
+            --peach-accent: #C66B43;
+            --sky-bg: #E0EFFA;
+            --sky-accent: #497FA6;
+            --blush-bg: #FAE4E8;
+            --blush-accent: #B85A6A;
+
+            --radius-card: 18px;
+            --radius-input: 12px;
+            --radius-pill: 999px;
+
+            --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            --font-sans: var(--font-mono);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-page);
+            color: var(--text-primary);
+            font-family: var(--font-mono);
+            font-variant-numeric: tabular-nums;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+            padding: 10px 12px;
+            gap: 10px;
+        }
+
+        .mono {
+            font-family: var(--font-mono);
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* ── HEADER ── */
+        header {
+            background: var(--bg-card);
+            border: 1px solid var(--border-soft);
+            border-radius: var(--radius-card);
+            box-shadow: var(--shadow-soft);
+            padding: 8px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-shrink: 0;
+            flex-wrap: wrap;
+        }
+
+        .brand-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .brand-title {
+            font-size: 1.05rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+        }
+
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .fu-control {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--sky-bg);
+            padding: 5px 8px 5px 14px;
+            border-radius: var(--radius-pill);
+            border: 1px solid rgba(73, 127, 166, 0.22);
+        }
+
+        .fu-control label {
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: var(--sky-accent);
+            white-space: nowrap;
+        }
+
+        .stepper {
+            display: flex;
+            align-items: center;
+            background: var(--bg-card);
+            border-radius: var(--radius-pill);
+            padding: 2px;
+            border: 1px solid rgba(73, 127, 166, 0.2);
+        }
+
+        .stepper button {
+            background: transparent;
+            color: var(--sky-accent);
+            border: none;
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            font-family: var(--font-mono);
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.15s ease;
+        }
+
+        .stepper button:hover {
+            background: var(--sky-bg);
+        }
+
+        .stepper input[type=number] {
+            width: 66px;
+            height: 26px;
+            border: none;
+            background: transparent;
+            color: var(--text-primary);
+            font-family: var(--font-mono);
+            font-variant-numeric: tabular-nums;
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-align: center;
+            outline: none;
+            -moz-appearance: textfield;
+        }
+
+        .stepper input[type=number]::-webkit-outer-spin-button,
+        .stepper input[type=number]::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        .pill-btn {
+            border-radius: var(--radius-pill);
+            padding: 8px 15px;
+            font-family: var(--font-mono);
+            font-size: 0.74rem;
+            font-weight: 700;
+            cursor: pointer;
+            border: 1px solid transparent;
+            transition: all 0.16s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .pill-btn-primary {
+            background: var(--lavender-bg);
+            color: var(--lavender-accent);
+            border-color: rgba(108, 92, 166, 0.22);
+        }
+
+        .pill-btn-primary:hover {
+            background: var(--lavender-accent);
+            color: #FFFFFF;
+        }
+
+        .pill-btn-soft {
+            background: var(--bg-page);
+            color: var(--text-secondary);
+            border-color: var(--border-soft);
+        }
+
+        .pill-btn-soft:hover {
+            background: #EFECE6;
+            color: var(--text-primary);
+        }
+
+        /* ── MAIN 2-COLUMN WORKSPACE ── */
+        .workspace {
+            display: grid;
+            grid-template-columns: 360px 1fr;
+            gap: 14px;
+            flex-grow: 1;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        /* ── LEFT PANEL: OUTLINE + INSPECTOR ── */
+        .left-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            min-height: 0;
+            overflow-y: auto;
+            padding-right: 2px;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-soft);
+            border-radius: var(--radius-card);
+            box-shadow: var(--shadow-soft);
+        }
+
+        /* INSPECTOR CARD */
+        .inspector-card {
+            padding: 16px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 13px;
+            flex-grow: 1;
+        }
+
+        .inspector-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border-soft);
+        }
+
+        .inspector-title {
+            font-size: 0.86rem;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+
+        .badge-pill {
+            font-family: var(--font-mono);
+            font-size: 0.65rem;
+            font-weight: 700;
+            padding: 4px 9px;
+            border-radius: var(--radius-pill);
+        }
+
+        .badge-lavender { background: var(--lavender-bg); color: var(--lavender-accent); }
+        .badge-sky { background: var(--sky-bg); color: var(--sky-accent); }
+        .badge-sage { background: var(--sage-bg); color: var(--sage-accent); }
+        .badge-peach { background: var(--peach-bg); color: var(--peach-accent); }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .control-label-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            gap: 8px;
+        }
+
+        .control-val {
+            font-family: var(--font-mono);
+            font-variant-numeric: tabular-nums;
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: var(--lavender-accent);
+            background: var(--lavender-bg);
+            padding: 2px 8px;
+            border-radius: var(--radius-pill);
+            white-space: nowrap;
+        }
+
+        .control-val.sky { color: var(--sky-accent); background: var(--sky-bg); }
+        .control-val.sage { color: var(--sage-accent); background: var(--sage-bg); }
+        .control-val.peach { color: var(--peach-accent); background: var(--peach-bg); }
+
+        .text-input {
+            width: 100%;
+            border: 1px solid var(--border-soft);
+            border-radius: var(--radius-input);
+            padding: 9px 12px;
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            font-weight: 600;
+            background: var(--bg-page);
+            color: var(--text-primary);
+            outline: none;
+            transition: border-color 0.15s ease, background 0.15s ease;
+        }
+
+        .text-input:focus {
+            border-color: var(--lavender-accent);
+            background: var(--bg-card);
+        }
+
+        /* Soft Range Sliders */
+        input[type=range] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 22px;
+            background: transparent;
+            cursor: pointer;
+        }
+
+        input[type=range]:focus { outline: none; }
+
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            border-radius: 999px;
+            background: #EDEAE4;
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 18px;
+            width: 18px;
+            border-radius: 50%;
+            background: #FFFFFF;
+            border: 2.5px solid var(--lavender-accent);
+            box-shadow: 0 2px 6px rgba(45, 42, 38, 0.14);
+            margin-top: -6px;
+            transition: transform 0.12s ease;
+        }
+
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.12);
+        }
+
+        input[type=range].slider-peach::-webkit-slider-thumb { border-color: var(--peach-accent); }
+        input[type=range].slider-sky::-webkit-slider-thumb { border-color: var(--sky-accent); }
+        input[type=range].slider-sage::-webkit-slider-thumb { border-color: var(--sage-accent); }
+
+        input[type=range]::-moz-range-track {
+            width: 100%;
+            height: 6px;
+            border-radius: 999px;
+            background: #EDEAE4;
+        }
+
+        input[type=range]::-moz-range-thumb {
+            height: 18px;
+            width: 18px;
+            border-radius: 50%;
+            background: #FFFFFF;
+            border: 2.5px solid var(--lavender-accent);
+            box-shadow: 0 2px 6px rgba(45, 42, 38, 0.14);
+        }
+
+        /* Mode Pill Selector */
+        .mode-pills {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+        }
+
+        .mode-pill-btn {
+            border: 1px solid var(--border-soft);
+            background: var(--bg-page);
+            color: var(--text-secondary);
+            border-radius: var(--radius-pill);
+            padding: 7px 4px;
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .mode-pill-btn:hover {
+            border-color: var(--sky-accent);
+            color: var(--sky-accent);
+        }
+
+        .mode-pill-btn.active {
+            background: var(--sky-bg);
+            color: var(--sky-accent);
+            border-color: var(--sky-accent);
+        }
+
+        /* Mini Readout Grid */
+        .mini-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 2px;
+        }
+
+        .mini-box {
+            background: var(--bg-page);
+            border: 1px solid var(--border-soft);
+            border-radius: var(--radius-input);
+            padding: 8px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .mini-box span {
+            font-size: 0.65rem;
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+
+        .mini-box strong {
+            font-family: var(--font-mono);
+            font-variant-numeric: tabular-nums;
+            font-size: 0.8rem;
+            color: var(--text-primary);
+        }
+
+        .delete-btn {
+            width: 100%;
+            border-radius: var(--radius-pill);
+            padding: 9px 14px;
+            background: var(--blush-bg);
+            color: var(--blush-accent);
+            border: 1px solid rgba(184, 90, 106, 0.25);
+            font-family: var(--font-mono);
+            font-size: 0.74rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            margin-top: auto;
+        }
+
+        .delete-btn:hover:not(:disabled) {
+            background: var(--blush-accent);
+            color: #FFFFFF;
+        }
+
+        .delete-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        /* ── RIGHT PANEL ── */
+        .right-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        /* MAIN CONTENT CARD WITH CENTERED PILL TABS */
+        .stage-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-soft);
+            border-radius: var(--radius-card);
+            box-shadow: var(--shadow-soft);
+            display: flex;
+            flex-direction: column;
+            flex-grow: 1;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .tab-header {
+            padding: 6px 14px;
+            border-bottom: 1px solid var(--border-soft);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .tab-pills {
+            display: inline-flex;
+            background: var(--bg-page);
+            padding: 4px;
+            border-radius: var(--radius-pill);
+            border: 1px solid var(--border-soft);
+            gap: 4px;
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: none;
+            border-radius: var(--radius-pill);
+            padding: 7px 14px;
+            font-family: var(--font-mono);
+            font-size: 0.74rem;
+            font-weight: 700;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.16s ease;
+            white-space: nowrap;
+        }
+
+        .tab-btn:hover {
+            color: var(--text-primary);
+        }
+
+        .tab-btn.active {
+            background: var(--bg-card);
+            color: var(--lavender-accent);
+            box-shadow: 0 2px 8px rgba(45, 42, 38, 0.08);
+        }
+
+        .tab-body {
+            flex-grow: 1;
+            min-height: 0;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .tab-pane {
+            display: none;
+            flex-direction: column;
+            width: 100%;
+            height: 100%;
+            min-height: 0;
+        }
+
+        .tab-pane.active {
+            display: flex;
+        }
+
+        /* ── TAB 1: SVG FLOW CANVAS ── */
+        .canvas-scroll {
+            flex-grow: 1;
+            overflow: auto;
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            background-color: #FCFBF9;
+            background-image: radial-gradient(#E5DFD5 1.1px, transparent 1.1px);
+            background-size: 20px 20px;
+            padding: 20px;
+        }
+
+        .canvas-scroll svg {
+            display: block;
+            margin: 0 auto;
+            overflow: visible;
+        }
+
+        .svg-clickable {
+            cursor: pointer;
+            transition: filter 0.15s ease;
+        }
+
+        .svg-clickable:hover {
+            filter: brightness(0.985);
+        }
+
+        /* ── TAB 2: CONTRIBUTION & MASS CHARTS ── */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            padding: 16px;
+            height: 100%;
+            min-height: 0;
+        }
+
+        .sub-chart-card {
+            border: 1px solid var(--border-soft);
+            border-radius: 16px;
+            background: #FCFBF9;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .sub-chart-header {
+            padding: 10px 14px;
+            background: var(--bg-card);
+            border-bottom: 1px solid var(--border-soft);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .sub-chart-title {
+            font-family: var(--font-mono);
+            font-size: 0.76rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .chart-legend {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-family: var(--font-mono);
+            font-size: 0.65rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .legend-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 3px;
+            display: inline-block;
+        }
+
+        .chart-svg-wrap {
+            flex-grow: 1;
+            min-height: 0;
+            width: 100%;
+            height: 100%;
+            padding: 8px;
+        }
+
+        .chart-svg-wrap svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* ── TAB 3: LCI LEDGER ── */
+        .ledger-wrap {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            min-height: 0;
+            padding: 14px 16px;
+            gap: 10px;
+        }
+
+        .ledger-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .ledger-note {
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+
+        .table-box {
+            flex-grow: 1;
+            overflow: auto;
+            border: 1px solid var(--border-soft);
+            border-radius: 14px;
+            background: var(--bg-card);
+        }
+
+        table.lci-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-family: var(--font-mono);
+            font-variant-numeric: tabular-nums;
+            font-size: 0.72rem;
+        }
+
+        table.lci-table th,
+        table.lci-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #F0ECE6;
+            text-align: right;
+            white-space: nowrap;
+        }
+
+        table.lci-table th:first-child,
+        table.lci-table td:first-child {
+            text-align: left;
+        }
+
+        table.lci-table thead th {
+            background: var(--bg-page);
+            color: var(--text-secondary);
+            font-weight: 700;
+            font-size: 0.68rem;
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            border-bottom: 1px solid var(--border-soft);
+        }
+
+        table.lci-table tr.row-arrow td {
+            background: #F7FBFE;
+            color: var(--sky-accent);
+        }
+
+        table.lci-table tr.row-eol td {
+            background: #F3FAF6;
+            color: var(--sage-accent);
+        }
+
+        table.lci-table tr.row-total td {
+            background: var(--lavender-bg);
+            color: var(--lavender-accent);
+            font-weight: 800;
+            border-top: 1.5px solid rgba(108, 92, 166, 0.35);
+            border-bottom: none;
+        }
+
+        /* FLOATING TOOLTIP */
+        #tooltip {
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            background: rgba(46, 48, 54, 0.96);
+            color: #FFFFFF;
+            border-radius: 12px;
+            padding: 8px 12px;
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            line-height: 1.5;
+            display: none;
+            white-space: pre;
+            box-shadow: 0 8px 24px rgba(45, 42, 38, 0.22);
+        }
+
+        /* ── RESPONSIVE ── */
+        @media (max-width: 1120px) {
+            .charts-grid { grid-template-columns: 1fr; overflow-y: auto; }
+            .sub-chart-card { min-height: 260px; }
+        }
+
+        @media (max-width: 900px) {
+            body { height: auto; overflow: auto; }
+            .workspace { grid-template-columns: 1fr; overflow: visible; }
+            .left-panel { overflow: visible; }
+            .right-panel { overflow: visible; }
+            .stage-card { min-height: 540px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- HEADER -->
+    <header>
+        <div class="brand-wrap">
+            <div class="brand-title">ISO 14040 Material Flow Simulator</div>
+        </div>
+
+        <div class="header-controls">
+            <div class="fu-control">
+                <label for="fu-mass">Functional Unit (kg)</label>
+                <div class="stepper">
+                    <button type="button" id="fu-dec" aria-label="Decrease functional unit">−</button>
+                    <input type="number" id="fu-mass" min="1" max="10000" step="10" value="100">
+                    <button type="button" id="fu-inc" aria-label="Increase functional unit">+</button>
+                </div>
+            </div>
+            <button type="button" class="pill-btn pill-btn-primary" id="btn-add-stage">+ Add Stage</button>
+            <button type="button" class="pill-btn pill-btn-soft" id="btn-reset">Reset</button>
+        </div>
+    </header>
+
+    <!-- MAIN 2-COLUMN WORKSPACE -->
+    <div class="workspace">
+
+        <!-- LEFT PANEL: CONTEXTUAL INSPECTOR -->
+        <aside class="left-panel">
+            <section class="card inspector-card" id="inspector-card">
+                <!-- Populated dynamically -->
+            </section>
+        </aside>
+
+        <!-- RIGHT PANEL: TABBED VIEWS -->
+        <main class="right-panel">
+
+            <!-- TABBED CONTENT CARD -->
+            <section class="stage-card">
+                <div class="tab-header">
+                    <div class="tab-pills">
+                        <button type="button" class="tab-btn active" data-tab="canvas">Flow Canvas</button>
+                        <button type="button" class="tab-btn" data-tab="charts">Contribution &amp; Mass</button>
+                        <button type="button" class="tab-btn" data-tab="ledger">Ledger</button>
+                    </div>
+                </div>
+
+                <div class="tab-body">
+                    <!-- TAB 1: FLOW CANVAS -->
+                    <div class="tab-pane active" id="pane-canvas">
+                        <div class="canvas-scroll" id="flow-canvas"></div>
+                    </div>
+
+                    <!-- TAB 2: CONTRIBUTION & MASS -->
+                    <div class="tab-pane" id="pane-charts">
+                        <div class="charts-grid">
+                            <div class="sub-chart-card">
+                                <div class="sub-chart-header">
+                                    <span class="sub-chart-title">CO₂e Waterfall Bridge</span>
+                                    <div class="chart-legend">
+                                        <span class="legend-item"><span class="legend-dot" style="background:#C66B43;"></span>Hotspot</span>
+                                        <span class="legend-item"><span class="legend-dot" style="background:#6C5CA6;"></span>Stage</span>
+                                        <span class="legend-item"><span class="legend-dot" style="background:#4B8563;"></span>EoL Net</span>
+                                        <span class="legend-item"><span class="legend-dot" style="background:#2E3036;"></span>Net LCA</span>
+                                    </div>
+                                </div>
+                                <div class="chart-svg-wrap" id="chart-co2"></div>
+                            </div>
+
+                            <div class="sub-chart-card">
+                                <div class="sub-chart-header">
+                                    <span class="sub-chart-title">Sankey Material Flow</span>
+                                    <div class="chart-legend">
+                                        <span class="legend-item"><span class="legend-dot" style="background:#6C5CA6;"></span>Flow</span>
+                                        <span class="legend-item"><span class="legend-dot" style="background:#B85A6A;"></span>Scrap</span>
+                                        <span class="legend-item"><span class="legend-dot" style="background:#497FA6;"></span>Locked FU</span>
+                                        <span class="legend-item"><span class="legend-dot" style="background:#4B8563;"></span>Closed-Loop</span>
+                                    </div>
+                                </div>
+                                <div class="chart-svg-wrap" id="chart-mass"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 3: LCI LEDGER -->
+                    <div class="tab-pane" id="pane-ledger">
+                        <div class="ledger-wrap">
+                            <div class="ledger-bar">
+                                <span class="ledger-note">ISO 14040 Life Cycle Inventory — all values calculated per Functional Unit</span>
+                                <button type="button" class="pill-btn pill-btn-primary" id="btn-copy-csv">Copy CSV</button>
+                            </div>
+                            <div class="table-box">
+                                <table class="lci-table" id="lci-table"></table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- FLOATING TOOLTIP -->
+    <div id="tooltip"></div>
+
+    <script>
+        /* ═══════════════════════════════════════════════════════════════════════
+           1. FREIGHT CONSTANTS, SVG FONT & DEFAULT MODEL STATE
+           ═══════════════════════════════════════════════════════════════════════ */
+        const SVG_FONT = "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
+
+        const MODES = {
+            Truck: { co2PerTKm: 0.095 },
+            Rail:  { co2PerTKm: 0.028 },
+            Sea:   { co2PerTKm: 0.015 },
+            Air:   { co2PerTKm: 0.602 }
+        };
+
+        let activeTab = 'canvas';
+        let selection = { type: 'node', index: 0 };
+        let latestCSV = '';
+        let state = createDefaultState();
+
+        function createDefaultState() {
+            return {
+                fu: 100,
+                nodes: [
+                    { name: 'Raw Extraction & Refining', yield: 92, direct: 2.80, energy: 3.2, grid: 450 },
+                    { name: 'Primary Forming',           yield: 88, direct: 0.45, energy: 2.1, grid: 380 },
+                    { name: 'Machining & Assembly',      yield: 94, direct: 0.15, energy: 1.4, grid: 320 },
+                    { name: 'Distribution & Packaging',  yield: 99, direct: 0.08, energy: 0.3, grid: 300 }
+                ],
+                // arrows[i] connects nodes[i] -> nodes[i+1] (for i < nodes.length - 1)
+                arrows: [
+                    { mode: 'Sea',   dist: 3200 },
+                    { mode: 'Rail',  dist: 850 },
+                    { mode: 'Truck', dist: 240 }
+                ],
+                eol: {
+                    collectionRate: 65,
+                    recyclingYield: 80,
+                    virginCreditFactor: 2.40,
+                    processingEmissions: 0.35
+                }
+            };
+        }
+
+        /* ═══════════════════════════════════════════════════════════════════════
+           2. ISO 14040 BACKWARD-MATH LCA ENGINE
+           ═══════════════════════════════════════════════════════════════════════ */
+        function computeModel() {
+            const FU = state.fu;
+            const n = state.nodes.length;
+
+            const inputMass = new Array(n).fill(0);
+            const outputMass = new Array(n).fill(0);
+            const scrapMass = new Array(n).fill(0);
+
+            // Backward propagation from final production output = FU
+            for (let i = n - 1; i >= 0; i--) {
+                outputMass[i] = (i === n - 1) ? FU : inputMass[i + 1];
+                const y = Math.max(0.5, state.nodes[i].yield / 100);
+                inputMass[i] = outputMass[i] / y;
+                scrapMass[i] = inputMass[i] - outputMass[i];
+            }
+
+            const nodeRes = state.nodes.map((nd, i) => {
+                const mIn = inputMass[i];
+                const directCO2 = mIn * nd.direct;
+                const energyCO2 = mIn * nd.energy * (nd.grid / 1000);
+                const totalCO2 = directCO2 + energyCO2;
+                return {
+                    index: i,
+                    name: nd.name,
+                    yield: nd.yield,
+                    inputMass: mIn,
+                    outputMass: outputMass[i],
+                    scrapMass: scrapMass[i],
+                    directCO2,
+                    energyCO2,
+                    totalCO2
+                };
+            });
+
+            const arrowRes = state.arrows.map((ar, i) => {
+                const carriedMass = outputMass[i];
+                const factor = MODES[ar.mode].co2PerTKm;
+                const co2 = (carriedMass / 1000) * ar.dist * factor;
+                return {
+                    index: i,
+                    fromName: state.nodes[i].name,
+                    toName: state.nodes[i + 1].name,
+                    carriedMass,
+                    mode: ar.mode,
+                    dist: ar.dist,
+                    co2
+                };
+            });
+
+            // EoL & Closed-Loop Module
+            const eol = state.eol;
+            const collectedMass = FU * (eol.collectionRate / 100);
+            const recoveredMass = collectedMass * (eol.recyclingYield / 100);
+            const eolProcCO2 = collectedMass * eol.processingEmissions;
+            const eolCreditCO2 = -recoveredMass * eol.virginCreditFactor;
+            const eolNetCO2 = eolProcCO2 + eolCreditCO2;
+            const circularRatePct = FU > 0 ? (recoveredMass / FU) * 100 : 0;
+
+            // System Totals
+            const prodCO2 = nodeRes.reduce((s, r) => s + r.totalCO2, 0);
+            const transCO2 = arrowRes.reduce((s, r) => s + r.co2, 0);
+            const grossCO2 = prodCO2 + transCO2 + eolProcCO2;
+            const netCO2 = grossCO2 + eolCreditCO2;
+            const intensity = FU > 0 ? netCO2 / FU : 0;
+
+            const grossPull = inputMass[0];
+            const pullMult = FU > 0 ? grossPull / FU : 1;
+            const totalScrap = scrapMass.reduce((s, v) => s + v, 0);
+            const scrapPct = grossPull > 0 ? (totalScrap / grossPull) * 100 : 0;
+
+            // Identify #1 CO2 Hotspot among production stages
+            let hotspotIdx = 0;
+            nodeRes.forEach((r, i) => {
+                if (r.totalCO2 > nodeRes[hotspotIdx].totalCO2) hotspotIdx = i;
+            });
+            const hotspotShare = grossCO2 > 0 ? (nodeRes[hotspotIdx].totalCO2 / grossCO2) * 100 : 0;
+
+            return {
+                FU, nodeRes, arrowRes,
+                eolRes: {
+                    collectedMass, recoveredMass, eolProcCO2, eolCreditCO2, eolNetCO2, circularRatePct
+                },
+                prodCO2, transCO2, grossCO2, netCO2, intensity,
+                grossPull, pullMult, totalScrap, scrapPct,
+                hotspotIdx, hotspotName: nodeRes[hotspotIdx].name, hotspotShare
+            };
+        }
+
+        /* ═══════════════════════════════════════════════════════════════════════
+           3. TOOLTIP HELPERS
+           ═══════════════════════════════════════════════════════════════════════ */
+        const tooltipEl = document.getElementById('tooltip');
+
+        function showTooltip(evt, text) {
+            tooltipEl.textContent = text;
+            tooltipEl.style.display = 'block';
+            const pad = 14;
+            const rect = tooltipEl.getBoundingClientRect();
+            let x = evt.clientX + pad;
+            let y = evt.clientY + pad;
+            if (x + rect.width > window.innerWidth - 10) x = evt.clientX - rect.width - pad;
+            if (y + rect.height > window.innerHeight - 10) y = evt.clientY - rect.height - pad;
+            tooltipEl.style.left = Math.max(8, x) + 'px';
+            tooltipEl.style.top = Math.max(8, y) + 'px';
+        }
+
+        function hideTooltip() {
+            tooltipEl.style.display = 'none';
+        }
+
+        /* ═══════════════════════════════════════════════════════════════════════
+           4. LEFT PANEL: CONTEXTUAL INSPECTOR
+           ═══════════════════════════════════════════════════════════════════════ */
+        function renderInspector(calc) {
+            const card = document.getElementById('inspector-card');
+
+            if (selection.type === 'node') {
+                const i = Math.min(selection.index, state.nodes.length - 1);
+                selection.index = i;
+                const nd = state.nodes[i];
+                const r = calc.nodeRes[i];
+                const canDelete = state.nodes.length > 2;
+
+                card.innerHTML = `
+                    <div class="inspector-header">
+                        <div class="inspector-title">Process Stage ${i + 1}</div>
+                        <span class="badge-pill ${i === calc.hotspotIdx ? 'badge-peach' : 'badge-lavender'}">
+                            ${i === calc.hotspotIdx ? 'Primary Hotspot' : 'Process Node'}
+                        </span>
+                    </div>
+
+                    <div class="control-group">
+                        <div class="control-label-row"><label for="inp-name">Stage Name</label></div>
+                        <input type="text" id="inp-name" class="text-input" value="${nd.name}" maxlength="32">
+                    </div>
+
+                    <div class="control-group">
+                        <div class="control-label-row">
+                            <label for="inp-yield">Process Yield</label>
+                            <span class="control-val" id="val-yield">${nd.yield}%</span>
+                        </div>
+                        <input type="range" id="inp-yield" min="50" max="100" step="1" value="${nd.yield}">
+                    </div>
+
+                    <div class="control-group">
+                        <div class="control-label-row">
+                            <label for="inp-direct">Direct Process Emissions</label>
+                            <span class="control-val peach" id="val-direct">${nd.direct.toFixed(2)} kg CO₂e/kg</span>
+                        </div>
+                        <input type="range" id="inp-direct" class="slider-peach" min="0" max="10" step="0.05" value="${nd.direct}">
+                    </div>
+
+                    <div class="control-group">
+                        <div class="control-label-row">
+                            <label for="inp-energy">Process Energy</label>
+                            <span class="control-val" id="val-energy">${nd.energy.toFixed(1)} kWh/kg</span>
+                        </div>
+                        <input type="range" id="inp-energy" min="0" max="15" step="0.1" value="${nd.energy}">
+                    </div>
+
+                    <div class="control-group">
+                        <div class="control-label-row">
+                            <label for="inp-grid">Grid Carbon Intensity</label>
+                            <span class="control-val" id="val-grid">${nd.grid} gCO₂/kWh</span>
+                        </div>
+                        <input type="range" id="inp-grid" min="20" max="900" step="10" value="${nd.grid}">
+                    </div>
+
+                    <div class="mini-grid">
+                        <div class="mini-box"><span>Input Mass</span><strong id="m-in">${r.inputMass.toFixed(1)} kg</strong></div>
+                        <div class="mini-box"><span>Output Mass</span><strong id="m-out">${r.outputMass.toFixed(1)} kg</strong></div>
+                        <div class="mini-box"><span>Scrap Loss</span><strong id="m-scrap">${r.scrapMass.toFixed(1)} kg</strong></div>
+                        <div class="mini-box"><span>Stage CO₂e</span><strong id="m-co2">${r.totalCO2.toFixed(1)} kg</strong></div>
+                    </div>
+
+                    <button type="button" class="delete-btn" id="btn-del" ${canDelete ? '' : 'disabled'}>
+                        ${canDelete ? 'Delete Stage' : 'Minimum 2 Stages Required'}
+                    </button>
+                `;
+
+                card.querySelector('#inp-name').addEventListener('input', e => {
+                    state.nodes[i].name = e.target.value || 'Process Stage';
+                    refreshAll(false);
+                });
+
+                const bind = (id, key, valId, fmt) => {
+                    card.querySelector('#' + id).addEventListener('input', e => {
+                        state.nodes[i][key] = parseFloat(e.target.value);
+                        card.querySelector('#' + valId).textContent = fmt(state.nodes[i][key]);
+                        refreshAll(false);
+                    });
+                };
+                bind('inp-yield',  'yield',  'val-yield',  v => `${v}%`);
+                bind('inp-direct', 'direct', 'val-direct', v => `${v.toFixed(2)} kg CO₂e/kg`);
+                bind('inp-energy', 'energy', 'val-energy', v => `${v.toFixed(1)} kWh/kg`);
+                bind('inp-grid',   'grid',   'val-grid',   v => `${v} gCO₂/kWh`);
+
+                if (canDelete) {
+                    card.querySelector('#btn-del').addEventListener('click', () => deleteStage(i));
+                }
+
+            } else if (selection.type === 'arrow') {
+                const i = Math.min(selection.index, state.arrows.length - 1);
+                selection.index = i;
+                const ar = state.arrows[i];
+                const r = calc.arrowRes[i];
+
+                card.innerHTML = `
+                    <div class="inspector-header">
+                        <div class="inspector-title">Transport Leg ${i + 1}</div>
+                        <span class="badge-pill badge-sky">Flow Arrow</span>
+                    </div>
+
+                    <div class="mini-box">
+                        <span>Route</span>
+                        <strong style="font-size:0.74rem;">${r.fromName} → ${r.toName}</strong>
+                    </div>
+
+                    <div class="control-group">
+                        <div class="control-label-row">
+                            <label for="inp-dist">Transport Distance</label>
+                            <span class="control-val sky" id="val-dist">${ar.dist.toLocaleString()} km</span>
+                        </div>
+                        <input type="range" id="inp-dist" class="slider-sky" min="0" max="15000" step="50" value="${ar.dist}">
+                    </div>
+
+                    <div class="control-group">
+                        <div class="control-label-row"><span>Transport Mode</span></div>
+                        <div class="mode-pills" id="mode-pills">
+                            ${Object.keys(MODES).map(m =>
+                                `<button type="button" class="mode-pill-btn ${ar.mode === m ? 'active' : ''}" data-mode="${m}">${m}</button>`
+                            ).join('')}
+                        </div>
+                    </div>
+
+                    <div class="mini-grid">
+                        <div class="mini-box"><span>Carried Mass</span><strong id="m-mass">${r.carriedMass.toFixed(1)} kg</strong></div>
+                        <div class="mini-box"><span>Freight CO₂e</span><strong id="m-fco2">${r.co2.toFixed(1)} kg</strong></div>
+                    </div>
+                `;
+
+                card.querySelector('#inp-dist').addEventListener('input', e => {
+                    state.arrows[i].dist = parseFloat(e.target.value);
+                    card.querySelector('#val-dist').textContent = `${state.arrows[i].dist.toLocaleString()} km`;
+                    refreshAll(false);
+                });
+
+                card.querySelectorAll('#mode-pills .mode-pill-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        state.arrows[i].mode = btn.dataset.mode;
+                        refreshAll(true);
+                    });
+                });
+
+            } else {
+                const eol = state.eol;
+                const er = calc.eolRes;
+
+                card.innerHTML = `
+                    <div class="inspector-header">
+                        <div class="inspector-title">End-of-Life &amp; Closed-Loop</div>
+                        <span class="badge-pill badge-sage">Circularity</span>
+                    </div>
+
+                    <div class="control-group">
+                        <div class="control-label-row">
+                            <label for="inp-coll">Collection Rate</label>
+                            <span class="control-val sage" id="val-coll">${eol.collectionRate}%</span>
+                        </div>
+                        <input type="range" id="inp-coll" class="slider-sage" min="0" max="100" step="1" value="${eol.collectionRate}">
+                    </div>
+
+                    <div class="control-group">
+                        <div class="control-label-row">
+                            <label for="inp-ryield">Recycling Yield</label>
+                            <span class="control-val sage" id="val-ryield">${eol.recyclingYield}%</span>
+                        </div>
+                        <input type="range" id="inp-ryield" class="slider-sage" min="0" max="100" step="1" value="${eol.recyclingYield}">
+                    </div>
+
+                    <div class="control-group">
+                        <div class="control-label-row">
+                            <label for="inp-vcred">Avoided Virgin Credit</label>
+                            <span class="control-val sage" id="val-vcred">${eol.virginCreditFactor.toFixed(2)} kg CO₂e/kg</span>
+                        </div>
+                        <input type="range" id="inp-vcred" class="slider-sage" min="0" max="8" step="0.1" value="${eol.virginCreditFactor}">
+                    </div>
+
+                    <div class="control-group">
+                        <div class="control-label-row">
+                            <label for="inp-eproc">EoL Processing Emissions</label>
+                            <span class="control-val peach" id="val-eproc">${eol.processingEmissions.toFixed(2)} kg CO₂e/kg</span>
+                        </div>
+                        <input type="range" id="inp-eproc" class="slider-peach" min="0" max="3" step="0.05" value="${eol.processingEmissions}">
+                    </div>
+
+                    <div class="mini-grid">
+                        <div class="mini-box"><span>Recovered Mass</span><strong id="m-rec">${er.recoveredMass.toFixed(1)} kg</strong></div>
+                        <div class="mini-box"><span>Avoided Credit</span><strong id="m-cred">${er.eolCreditCO2.toFixed(1)} kg</strong></div>
+                        <div class="mini-box"><span>Processing CO₂e</span><strong id="m-proc">+${er.eolProcCO2.toFixed(1)} kg</strong></div>
+                        <div class="mini-box"><span>Net EoL Impact</span><strong id="m-enet">${er.eolNetCO2.toFixed(1)} kg</strong></div>
+                    </div>
+                `;
+
+                const bindE = (id, key, valId, fmt) => {
+                    card.querySelector('#' + id).addEventListener('input', e => {
+                        state.eol[key] = parseFloat(e.target.value);
+                        card.querySelector('#' + valId).textContent = fmt(state.eol[key]);
+                        refreshAll(false);
+                    });
+                };
+                bindE('inp-coll',   'collectionRate',      'val-coll',   v => `${v}%`);
+                bindE('inp-ryield', 'recyclingYield',      'val-ryield', v => `${v}%`);
+                bindE('inp-vcred',  'virginCreditFactor',  'val-vcred',  v => `${v.toFixed(2)} kg CO₂e/kg`);
+                bindE('inp-eproc',  'processingEmissions', 'val-eproc',  v => `${v.toFixed(2)} kg CO₂e/kg`);
+            }
+        }
+
+        function updateInspectorNumbers(calc) {
+            if (selection.type === 'node') {
+                const r = calc.nodeRes[selection.index];
+                if (!r) return;
+                const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+                set('m-in', `${r.inputMass.toFixed(1)} kg`);
+                set('m-out', `${r.outputMass.toFixed(1)} kg`);
+                set('m-scrap', `${r.scrapMass.toFixed(1)} kg`);
+                set('m-co2', `${r.totalCO2.toFixed(1)} kg`);
+            } else if (selection.type === 'arrow') {
+                const r = calc.arrowRes[selection.index];
+                if (!r) return;
+                const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+                set('m-mass', `${r.carriedMass.toFixed(1)} kg`);
+                set('m-fco2', `${r.co2.toFixed(1)} kg`);
+            } else {
+                const er = calc.eolRes;
+                const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+                set('m-rec', `${er.recoveredMass.toFixed(1)} kg`);
+                set('m-cred', `${er.eolCreditCO2.toFixed(1)} kg`);
+                set('m-proc', `+${er.eolProcCO2.toFixed(1)} kg`);
+                set('m-enet', `${er.eolNetCO2.toFixed(1)} kg`);
+            }
+        }
+
+        /* ═══════════════════════════════════════════════════════════════════════
+           5. TAB 1: INTERACTIVE PASTEL SVG FLOW CANVAS
+           ═══════════════════════════════════════════════════════════════════════ */
+        function renderFlowCanvas(calc) {
+            const container = document.getElementById('flow-canvas');
+            const n = calc.nodeRes.length;
+
+            const nodeW = 214;
+            const nodeH = 132;
+            const arrowGap = 128;
+            const gateGap = 114;
+            const startX = 28;
+            const topY = 36;
+
+            const totalW = startX + n * nodeW + (n - 1) * arrowGap + gateGap + nodeW + 32;
+            const totalH = 340;
+
+            let svg = `
+                <defs>
+                    <filter id="card-shadow" x="-10%" y="-10%" width="120%" height="125%">
+                        <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#2D2A26" flood-opacity="0.06"/>
+                    </filter>
+                    <marker id="arrow-sky" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                        <path d="M 0 1 L 10 5 L 0 9 z" fill="#497FA6"/>
+                    </marker>
+                    <marker id="arrow-sage" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                        <path d="M 0 1 L 10 5 L 0 9 z" fill="#4B8563"/>
+                    </marker>
+                </defs>
+            `;
+
+            const trunc = (s, max) => s.length > max ? s.slice(0, max - 1) + '…' : s;
+
+            // Production Nodes & Inter-Stage Arrows
+            calc.nodeRes.forEach((r, i) => {
+                const x = startX + i * (nodeW + arrowGap);
+                const y = topY;
+                const isHot = i === calc.hotspotIdx;
+                const isSel = selection.type === 'node' && selection.index === i;
+
+                const fill = isHot ? '#FDE9DC' : '#FFFFFF';
+                const stroke = isSel ? '#6C5CA6' : (isHot ? '#C66B43' : '#E8E3DC');
+                const strokeW = isSel ? 2.6 : (isHot ? 1.8 : 1.2);
+                const share = calc.grossCO2 > 0 ? (r.totalCO2 / calc.grossCO2) * 100 : 0;
+
+                // Soft curved blush scrap branch below node
+                if (r.scrapMass > 0.01) {
+                    const cx = x + nodeW / 2;
+                    const sy1 = y + nodeH;
+                    const sy2 = y + nodeH + 46;
+                    svg += `
+                        <path d="M ${cx} ${sy1} C ${cx} ${sy1 + 22}, ${cx + 16} ${sy1 + 24}, ${cx + 16} ${sy2}"
+                              fill="none" stroke="#B85A6A" stroke-width="1.8" stroke-dasharray="4,4" opacity="0.7"/>
+                        <rect x="${cx - 52}" y="${sy2 - 2}" width="136" height="24" rx="12" fill="#FAE4E8" stroke="#B85A6A" stroke-opacity="0.35"/>
+                        <text x="${cx + 16}" y="${sy2 + 13.5}" text-anchor="middle" font-family="${SVG_FONT}" font-size="9.5" font-weight="600" fill="#B85A6A">
+                            Scrap −${r.scrapMass.toFixed(1)} kg
+                        </text>
+                    `;
+                }
+
+                // Node Card
+                svg += `
+                    <g class="svg-clickable node-hit" data-idx="${i}" filter="url(#card-shadow)">
+                        <rect x="${x}" y="${y}" width="${nodeW}" height="${nodeH}" rx="18" fill="${fill}" stroke="${stroke}" stroke-width="${strokeW}"/>
+                        <text x="${x + 14}" y="${y + 23}" font-family="${SVG_FONT}" font-size="9.8" font-weight="700" fill="${isHot ? '#C66B43' : '#6E737D'}">
+                            Stage ${i + 1}
+                        </text>
+                        <rect x="${x + nodeW - 88}" y="${y + 10}" width="76" height="20" rx="10" fill="${isHot ? '#C66B43' : '#EAE4F7'}"/>
+                        <text x="${x + nodeW - 50}" y="${y + 23.5}" text-anchor="middle" font-family="${SVG_FONT}" font-size="8.8" font-weight="700" fill="${isHot ? '#FFFFFF' : '#6C5CA6'}">
+                            ${isHot ? 'Hotspot' : 'Yield ' + r.yield + '%'}
+                        </text>
+                        <text x="${x + 14}" y="${y + 48}" font-family="${SVG_FONT}" font-size="11.2" font-weight="800" fill="#2E3036">
+                            ${trunc(r.name, 22)}
+                        </text>
+                        <text x="${x + 14}" y="${y + 70}" font-family="${SVG_FONT}" font-size="9.5" fill="#6E737D">
+                            In:${r.inputMass.toFixed(1)} · Out:${r.outputMass.toFixed(1)} kg
+                        </text>
+                        <line x1="${x + 14}" y1="${y + 86}" x2="${x + nodeW - 14}" y2="${y + 86}" stroke="#E8E3DC" stroke-width="1"/>
+                        <text x="${x + 14}" y="${y + 110}" font-family="${SVG_FONT}" font-size="12" font-weight="700" fill="#2E3036">
+                            ${r.totalCO2.toFixed(1)} kg CO₂e
+                        </text>
+                        <text x="${x + nodeW - 14}" y="${y + 110}" text-anchor="end" font-family="${SVG_FONT}" font-size="9.8" font-weight="600" fill="${isHot ? '#C66B43' : '#6E737D'}">
+                            ${share.toFixed(1)}%
+                        </text>
+                    </g>
+                `;
+
+                // Flow Arrow to next production node
+                if (i < n - 1) {
+                    const ar = calc.arrowRes[i];
+                    const ax1 = x + nodeW;
+                    const ax2 = ax1 + arrowGap;
+                    const amx = (ax1 + ax2) / 2;
+                    const ay = y + nodeH / 2;
+                    const isASel = selection.type === 'arrow' && selection.index === i;
+
+                    svg += `
+                        <line x1="${ax1 + 4}" y1="${ay}" x2="${ax2 - 8}" y2="${ay}" stroke="#497FA6" stroke-width="${isASel ? 2.8 : 2}" marker-end="url(#arrow-sky)"/>
+                        <g class="svg-clickable arrow-hit" data-idx="${i}">
+                            <rect x="${amx - 54}" y="${ay - 40}" width="108" height="34" rx="12" fill="${isASel ? '#497FA6' : '#E0EFFA'}" stroke="#497FA6" stroke-width="${isASel ? 1.8 : 1}"/>
+                            <text x="${amx}" y="${ay - 25}" text-anchor="middle" font-family="${SVG_FONT}" font-size="8.8" font-weight="700" fill="${isASel ? '#FFFFFF' : '#497FA6'}">
+                                ${ar.mode} · ${ar.dist}km
+                            </text>
+                            <text x="${amx}" y="${ay - 12}" text-anchor="middle" font-family="${SVG_FONT}" font-size="9" font-weight="600" fill="${isASel ? '#E0EFFA' : '#2E3036'}">
+                                +${ar.co2.toFixed(1)} kg
+                            </text>
+                        </g>
+                        <g class="svg-clickable insert-hit" data-insert="${i + 1}">
+                            <circle cx="${amx}" cy="${ay + 22}" r="12" fill="#FFFFFF" stroke="#6C5CA6" stroke-width="1.6"/>
+                            <text x="${amx}" y="${ay + 26.5}" text-anchor="middle" font-family="${SVG_FONT}" font-size="14" font-weight="800" fill="#6C5CA6">+</text>
+                        </g>
+                    `;
+                }
+            });
+
+            // Delivery Gate (FU) Divider + Arrow to EoL
+            const lastNodeX = startX + (n - 1) * (nodeW + arrowGap);
+            const gateX = lastNodeX + nodeW + gateGap / 2;
+            const eolX = lastNodeX + nodeW + gateGap;
+            const ay = topY + nodeH / 2;
+
+            svg += `
+                <line x1="${gateX}" y1="${topY - 18}" x2="${gateX}" y2="${topY + nodeH + 26}" stroke="#497FA6" stroke-width="2" stroke-dasharray="5,5"/>
+                <rect x="${gateX - 70}" y="${topY - 26}" width="140" height="22" rx="11" fill="#E0EFFA" stroke="#497FA6" stroke-width="1"/>
+                <text x="${gateX}" y="${topY - 12}" text-anchor="middle" font-family="${SVG_FONT}" font-size="8.8" font-weight="700" fill="#497FA6">
+                    Gate (${calc.FU} kg FU)
+                </text>
+                <line x1="${lastNodeX + nodeW + 4}" y1="${ay}" x2="${eolX - 8}" y2="${ay}" stroke="#497FA6" stroke-width="2" marker-end="url(#arrow-sky)"/>
+            `;
+
+            // EoL & Closed-Loop Card
+            const er = calc.eolRes;
+            const isEolSel = selection.type === 'eol';
+            svg += `
+                <g class="svg-clickable eol-hit" filter="url(#card-shadow)">
+                    <rect x="${eolX}" y="${topY}" width="${nodeW}" height="${nodeH}" rx="18" fill="#DDF0E4" stroke="${isEolSel ? '#4B8563' : 'rgba(75,133,99,0.4)'}" stroke-width="${isEolSel ? 2.6 : 1.4}"/>
+                    <text x="${eolX + 14}" y="${topY + 23}" font-family="${SVG_FONT}" font-size="9.8" font-weight="700" fill="#4B8563">
+                        End-of-Life
+                    </text>
+                    <rect x="${eolX + nodeW - 88}" y="${topY + 10}" width="76" height="20" rx="10" fill="#4B8563"/>
+                    <text x="${eolX + nodeW - 50}" y="${topY + 23.5}" text-anchor="middle" font-family="${SVG_FONT}" font-size="8.8" font-weight="700" fill="#FFFFFF">
+                        ${er.circularRatePct.toFixed(0)}% Loop
+                    </text>
+                    <text x="${eolX + 14}" y="${topY + 48}" font-family="${SVG_FONT}" font-size="11.2" font-weight="800" fill="#2E3036">
+                        Recovery &amp; Recycling
+                    </text>
+                    <text x="${eolX + 14}" y="${topY + 70}" font-family="${SVG_FONT}" font-size="9.5" fill="#4B8563">
+                        Rec: ${er.recoveredMass.toFixed(1)} of ${calc.FU} kg
+                    </text>
+                    <line x1="${eolX + 14}" y1="${topY + 86}" x2="${eolX + nodeW - 14}" y2="${topY + 86}" stroke="rgba(75,133,99,0.28)" stroke-width="1"/>
+                    <text x="${eolX + 14}" y="${topY + 110}" font-family="${SVG_FONT}" font-size="12" font-weight="700" fill="#2E3036">
+                        ${er.eolNetCO2.toFixed(1)} kg CO₂e
+                    </text>
+                    <text x="${eolX + nodeW - 14}" y="${topY + 110}" text-anchor="end" font-family="${SVG_FONT}" font-size="9.5" font-weight="600" fill="#4B8563">
+                        Net EoL
+                    </text>
+                </g>
+            `;
+
+            // Smooth Curved Sage-Green Closed-Loop Return Arrow back to Stage 1
+            if (er.recoveredMass > 0.01) {
+                const startLoopX = eolX + nodeW / 2;
+                const endLoopX = startX + nodeW / 2;
+                const loopTopY = topY + nodeH;
+                const loopBottomY = 300;
+                const midLoopX = (startLoopX + endLoopX) / 2;
+
+                svg += `
+                    <g class="svg-clickable eol-hit">
+                        <path d="M ${startLoopX} ${loopTopY + 4} C ${startLoopX} ${loopBottomY}, ${startLoopX - 40} ${loopBottomY}, ${midLoopX} ${loopBottomY}
+                                 C ${endLoopX + 40} ${loopBottomY}, ${endLoopX} ${loopBottomY}, ${endLoopX} ${loopTopY + 72}"
+                              fill="none" stroke="#4B8563" stroke-width="2.2" stroke-dasharray="6,5" marker-end="url(#arrow-sage)"/>
+                        <rect x="${midLoopX - 180}" y="${loopBottomY - 14}" width="360" height="26" rx="13" fill="#DDF0E4" stroke="#4B8563" stroke-width="1.2"/>
+                        <text x="${midLoopX}" y="${loopBottomY + 3}" text-anchor="middle" font-family="${SVG_FONT}" font-size="9.5" font-weight="700" fill="#4B8563">
+                            ← Closed-Loop Return: ${er.recoveredMass.toFixed(1)} kg (${er.eolCreditCO2.toFixed(1)} kg CO₂e)
+                        </text>
+                    </g>
+                `;
+            }
+
+            container.innerHTML = `<svg width="${totalW}" height="${totalH}" viewBox="0 0 ${totalW} ${totalH}">${svg}</svg>`;
+
+            // Attach interactive SVG listeners
+            container.querySelectorAll('.node-hit').forEach(el => {
+                el.addEventListener('click', () => {
+                    selection = { type: 'node', index: parseInt(el.dataset.idx, 10) };
+                    refreshAll(true);
+                });
+            });
+            container.querySelectorAll('.arrow-hit').forEach(el => {
+                el.addEventListener('click', () => {
+                    selection = { type: 'arrow', index: parseInt(el.dataset.idx, 10) };
+                    refreshAll(true);
+                });
+            });
+            container.querySelectorAll('.insert-hit').forEach(el => {
+                el.addEventListener('click', e => {
+                    e.stopPropagation();
+                    insertStageAt(parseInt(el.dataset.insert, 10));
+                });
+            });
+            container.querySelectorAll('.eol-hit').forEach(el => {
+                el.addEventListener('click', () => {
+                    selection = { type: 'eol', index: -1 };
+                    refreshAll(true);
+                });
+            });
+        }
+
+        /* ═══════════════════════════════════════════════════════════════════════
+           6. TAB 2: CONTRIBUTION & MASS BALANCE CHARTS (WATERFALL + SANKEY)
+           ═══════════════════════════════════════════════════════════════════════ */
+        function niceStep(range, targetTicks = 4) {
+            if (range <= 0) return 10;
+            const rough = range / targetTicks;
+            const mag = Math.pow(10, Math.floor(Math.log10(rough)));
+            const norm = rough / mag;
+            let nice = 1;
+            if (norm > 5) nice = 10;
+            else if (norm > 2.5) nice = 5;
+            else if (norm > 1.5) nice = 2.5;
+            else if (norm > 1) nice = 2;
+            return nice * mag;
+        }
+
+        function renderCO2Chart(calc) {
+            const container = document.getElementById('chart-co2');
+            const W = Math.max(container.clientWidth, 360);
+            const H = Math.max(container.clientHeight, 240);
+            const pad = { top: 28, right: 18, bottom: 38, left: 54 };
+            const cw = W - pad.left - pad.right;
+            const ch = H - pad.top - pad.bottom;
+
+            // Build waterfall steps from production stages (+ outgoing transport) -> EoL Net -> Net LCA
+            const steps = [];
+            let running = 0;
+
+            calc.nodeRes.forEach((r, i) => {
+                const trans = calc.arrowRes[i] ? calc.arrowRes[i].co2 : 0;
+                const delta = r.totalCO2 + trans;
+                const start = running;
+                const end = running + delta;
+                running = end;
+
+                const isHot = i === calc.hotspotIdx;
+                const shortName = r.name.length > 9 ? r.name.slice(0, 8) + '…' : r.name;
+
+                steps.push({
+                    name: shortName,
+                    start,
+                    end,
+                    delta,
+                    color: isHot ? '#C66B43' : '#6C5CA6',
+                    isTotal: false,
+                    tip:
+                        `${i + 1}. ${r.name}\n` +
+                        `Direct CO₂e:    +${r.directCO2.toFixed(1)} kg\n` +
+                        `Energy CO₂e:    +${r.energyCO2.toFixed(1)} kg\n` +
+                        `Transport CO₂e: +${trans.toFixed(1)} kg\n` +
+                        `Stage Total:    +${delta.toFixed(1)} kg\n` +
+                        `Cumulative:      ${end.toFixed(1)} kg`
+                });
+            });
+
+            // EoL Net step (Processing + Avoided Virgin Credit)
+            const er = calc.eolRes;
+            const eolStart = running;
+            const eolEnd = running + er.eolNetCO2;
+            running = eolEnd;
+
+            steps.push({
+                name: 'EoL Net',
+                start: eolStart,
+                end: eolEnd,
+                delta: er.eolNetCO2,
+                color: er.eolNetCO2 <= 0 ? '#4B8563' : '#C66B43',
+                isTotal: false,
+                tip:
+                    `End-of-Life & Closed-Loop\n` +
+                    `Processing CO₂e: +${er.eolProcCO2.toFixed(1)} kg\n` +
+                    `Avoided Credit:   ${er.eolCreditCO2.toFixed(1)} kg\n` +
+                    `Net EoL Impact:   ${er.eolNetCO2 >= 0 ? '+' : ''}${er.eolNetCO2.toFixed(1)} kg`
+            });
+
+            // Final Net LCA Total column
+            steps.push({
+                name: 'Net LCA',
+                start: 0,
+                end: calc.netCO2,
+                delta: calc.netCO2,
+                color: '#2E3036',
+                isTotal: true,
+                tip:
+                    `Net System LCA Total\n` +
+                    `Gross CO₂e:  ${calc.grossCO2.toFixed(1)} kg\n` +
+                    `EoL Credit:  ${er.eolCreditCO2.toFixed(1)} kg\n` +
+                    `Net Total:   ${calc.netCO2.toFixed(1)} kg CO₂e\n` +
+                    `Intensity:   ${calc.intensity.toFixed(2)} kg/kg FU`
+            });
+
+            // Dynamic Y-axis bounds with nice rounded ticks
+            const allVals = [0, ...steps.flatMap(s => [s.start, s.end])];
+            const rawMax = Math.max(10, ...allVals) * 1.14;
+            const rawMin = Math.min(0, ...allVals) * 1.18;
+            const tickStep = niceStep(rawMax - rawMin, 4);
+            const maxY = Math.ceil(rawMax / tickStep) * tickStep;
+            const minY = rawMin < 0 ? Math.floor(rawMin / tickStep) * tickStep : 0;
+            const spanY = Math.max(1, maxY - minY);
+
+            const yOf = v => pad.top + ((maxY - v) / spanY) * ch;
+            const colW = cw / steps.length;
+            const barW = Math.min(54, Math.max(20, colW * 0.6));
+
+            let svg = '';
+
+            // Horizontal gridlines & Y-axis labels
+            for (let v = minY; v <= maxY + 0.001; v += tickStep) {
+                const y = yOf(v);
+                const isZero = Math.abs(v) < 0.001;
+                svg += `<line x1="${pad.left}" y1="${y}" x2="${W - pad.right}" y2="${y}"
+                              stroke="${isZero ? '#CFC8BE' : '#E8E3DC'}"
+                              stroke-width="${isZero ? 1.5 : 1}"
+                              ${!isZero ? 'stroke-dasharray="3,3"' : ''}/>`;
+                svg += `<text x="${pad.left - 8}" y="${y + 3}" text-anchor="end" font-family="${SVG_FONT}" font-size="8.8" fill="#6E737D">${Math.round(v)}</text>`;
+            }
+
+            // Bars, dashed connectors, and labels
+            steps.forEach((s, i) => {
+                const cx = pad.left + (i + 0.5) * colW;
+                const bx = cx - barW / 2;
+                const yTop = yOf(Math.max(s.start, s.end));
+                const yBot = yOf(Math.min(s.start, s.end));
+                const bh = Math.max(4, yBot - yTop);
+
+                // Dashed horizontal bridge connector to next column
+                if (i < steps.length - 1) {
+                    const nextCx = pad.left + (i + 1.5) * colW;
+                    const connY = yOf(s.end);
+                    svg += `<line x1="${bx + barW}" y1="${connY}" x2="${nextCx - barW / 2}" y2="${connY}"
+                                  stroke="#CFC8BE" stroke-width="1.2" stroke-dasharray="3,3"/>`;
+                }
+
+                svg += `<rect x="${bx}" y="${yTop}" width="${barW}" height="${bh}" rx="5"
+                              fill="${s.color}" opacity="${s.isTotal ? '0.92' : '0.86'}"/>`;
+
+                const deltaTxt = s.isTotal
+                    ? `${s.delta.toFixed(1)}`
+                    : `${s.delta >= 0 ? '+' : ''}${s.delta.toFixed(1)}`;
+                const lblY = (s.isTotal && s.end < 0) ? (yBot + 13) : (yTop - 7);
+
+                svg += `<text x="${cx}" y="${lblY}" text-anchor="middle" font-family="${SVG_FONT}" font-size="9" font-weight="700" fill="${s.color}">${deltaTxt}</text>`;
+                svg += `<text x="${cx}" y="${H - 12}" text-anchor="middle" font-family="${SVG_FONT}" font-size="8.8" font-weight="${s.isTotal ? '800' : '600'}" fill="#2E3036">${s.name}</text>`;
+                svg += `<rect class="co2-hit" data-idx="${i}" x="${pad.left + i * colW}" y="${pad.top}" width="${colW}" height="${ch}" fill="transparent"/>`;
+            });
+
+            container.innerHTML = `<svg viewBox="0 0 ${W} ${H}">${svg}</svg>`;
+            container.querySelectorAll('.co2-hit').forEach(el => {
+                el.addEventListener('mousemove', evt => {
+                    showTooltip(evt, steps[parseInt(el.dataset.idx, 10)].tip);
+                });
+                el.addEventListener('mouseleave', hideTooltip);
+            });
+        }
+
+        function renderMassChart(calc) {
+            const container = document.getElementById('chart-mass');
+            const W = Math.max(container.clientWidth, 360);
+            const H = Math.max(container.clientHeight, 240);
+
+            const n = calc.nodeRes.length;
+            const hasLoop = calc.eolRes.recoveredMass > 0.01;
+            const padL = 38, padR = 38;
+            const topY = 46;
+            const bottomReserve = hasLoop ? 92 : 54;
+            const maxBandH = Math.max(54, Math.min(130, H - topY - bottomReserve));
+            const scale = calc.grossPull > 0 ? maxBandH / calc.grossPull : 1;
+
+            // Build columns: Pull -> S1 -> S2 -> ... -> FU
+            const cols = [
+                {
+                    label: 'Pull',
+                    mass: calc.grossPull,
+                    scrap: 0,
+                    color: '#6C5CA6',
+                    tip: `Gross Material Pull\n${calc.grossPull.toFixed(1)} kg (${calc.pullMult.toFixed(2)}× FU)`
+                }
+            ];
+
+            calc.nodeRes.forEach((r, i) => {
+                const isLast = i === n - 1;
+                cols.push({
+                    label: isLast ? 'FU' : `S${i + 1}`,
+                    mass: r.outputMass,
+                    scrap: r.scrapMass,
+                    stageName: r.name,
+                    yieldPct: r.yield,
+                    color: isLast ? '#497FA6' : '#8D82B8',
+                    tip: isLast
+                        ? `Locked Functional Unit\nDelivered: ${r.outputMass.toFixed(1)} kg\nStage ${i + 1} Scrap: −${r.scrapMass.toFixed(1)} kg`
+                        : `After Stage ${i + 1} (${r.name})\nOutput: ${r.outputMass.toFixed(1)} kg\nScrap Lost: −${r.scrapMass.toFixed(1)} kg (Yield ${r.yield}%)`
+                });
+            });
+
+            const numCols = cols.length;
+            const nodeW = 10;
+            const spanX = W - padL - padR - nodeW;
+            const xOfCol = idx => padL + (idx / (numCols - 1)) * spanX;
+
+            const dropY = topY + maxBandH + 22;
+            const loopY = H - 22;
+
+            let svg = '';
+            const tips = [];
+
+            // Draw main flow ribbons + peeling scrap ribbons between consecutive columns
+            for (let i = 0; i < numCols - 1; i++) {
+                const x1 = xOfCol(i) + nodeW;
+                const x2 = xOfCol(i + 1);
+                const midX = (x1 + x2) / 2;
+
+                const nextCol = cols[i + 1];
+                const hOut = nextCol.mass * scale;
+                const hScrap = nextCol.scrap * scale;
+
+                // Main useful material band
+                const flowTipIdx = tips.length;
+                tips.push(
+                    `Stage ${i + 1}: ${nextCol.stageName}\n` +
+                    `Input:  ${cols[i].mass.toFixed(1)} kg\n` +
+                    `Output: ${nextCol.mass.toFixed(1)} kg\n` +
+                    `Yield:  ${nextCol.yieldPct}%`
+                );
+
+                svg += `<path class="mass-hit" data-tip="${flowTipIdx}"
+                              d="M ${x1} ${topY} C ${midX} ${topY}, ${midX} ${topY}, ${x2} ${topY}
+                                 L ${x2} ${topY + hOut} C ${midX} ${topY + hOut}, ${midX} ${topY + hOut}, ${x1} ${topY + hOut} Z"
+                              fill="#6C5CA6" opacity="0.26"/>`;
+
+                // Peeling blush scrap ribbon curving downward
+                if (nextCol.scrap > 0.01) {
+                    const syTop = topY + hOut;
+                    const syBot = syTop + Math.max(2, hScrap);
+                    const ribbonW = Math.max(4, Math.min(18, hScrap));
+                    const sxEnd = Math.min(x2 - 14, x1 + (x2 - x1) * 0.48);
+
+                    const scrapTipIdx = tips.length;
+                    tips.push(
+                        `Scrap Loss — Stage ${i + 1} (${nextCol.stageName})\n` +
+                        `Lost Mass: −${nextCol.scrap.toFixed(1)} kg\n` +
+                        `Yield: ${nextCol.yieldPct}%`
+                    );
+
+                    svg += `<path class="mass-hit" data-tip="${scrapTipIdx}"
+                                  d="M ${x1} ${syTop}
+                                     C ${x1 + (sxEnd - x1) * 0.55} ${syTop}, ${sxEnd - 4} ${dropY - 18}, ${sxEnd} ${dropY}
+                                     L ${sxEnd - ribbonW} ${dropY}
+                                     C ${sxEnd - ribbonW - 6} ${dropY - 14}, ${x1 + (sxEnd - x1) * 0.35} ${syBot}, ${x1} ${syBot} Z"
+                                  fill="#B85A6A" opacity="0.72"/>`;
+
+                    svg += `<text x="${sxEnd - ribbonW / 2}" y="${dropY + 12}" text-anchor="middle"
+                                  font-family="${SVG_FONT}" font-size="8.2" font-weight="700" fill="#B85A6A">−${nextCol.scrap.toFixed(1)}</text>`;
+                }
+            }
+
+            // Vertical node bars + top labels
+            cols.forEach((c, i) => {
+                const x = xOfCol(i);
+                const h = Math.max(6, c.mass * scale);
+                const tipIdx = tips.length;
+                tips.push(c.tip);
+
+                svg += `<rect class="mass-hit" data-tip="${tipIdx}" x="${x}" y="${topY}" width="${nodeW}" height="${h}" rx="3" fill="${c.color}"/>`;
+                svg += `<text x="${x + nodeW / 2}" y="${topY - 18}" text-anchor="middle" font-family="${SVG_FONT}" font-size="9" font-weight="700" fill="#2E3036">${c.label}</text>`;
+                svg += `<text x="${x + nodeW / 2}" y="${topY - 6}" text-anchor="middle" font-family="${SVG_FONT}" font-size="8.2" font-weight="600" fill="#6E737D">${c.mass.toFixed(1)}kg</text>`;
+            });
+
+            // Closed-loop return ribbon along bottom
+            if (hasLoop) {
+                const er = calc.eolRes;
+                const startX = xOfCol(numCols - 1) + nodeW / 2;
+                const endX = xOfCol(0) + nodeW / 2;
+                const startY = topY + Math.max(6, calc.FU * scale) + 4;
+                const endY = topY + maxBandH + 6;
+                const midX = (startX + endX) / 2;
+                const strokeW = Math.max(3, Math.min(8, er.recoveredMass * scale * 0.25));
+
+                const loopTipIdx = tips.length;
+                tips.push(
+                    `Closed-Loop EoL Recovery\n` +
+                    `Recovered Mass: ${er.recoveredMass.toFixed(1)} kg (${er.circularRatePct.toFixed(0)}% of FU)\n` +
+                    `Avoided Credit: ${er.eolCreditCO2.toFixed(1)} kg CO₂e`
+                );
+
+                const pillText = `← Closed-Loop: ${er.recoveredMass.toFixed(1)} kg (${er.circularRatePct.toFixed(0)}%)`;
+                const pillW = Math.min(W - 40, Math.max(196, pillText.length * 6.4 + 22));
+
+                svg += `
+                    <g class="mass-hit" data-tip="${loopTipIdx}">
+                        <path d="M ${startX} ${startY} C ${startX} ${loopY}, ${startX - 24} ${loopY}, ${midX} ${loopY}
+                                 C ${endX + 24} ${loopY}, ${endX} ${loopY}, ${endX} ${endY}"
+                              fill="none" stroke="#4B8563" stroke-width="${strokeW}" stroke-opacity="0.45" stroke-dasharray="6,4"/>
+                        <rect x="${midX - pillW / 2}" y="${loopY - 11}" width="${pillW}" height="21" rx="10.5" fill="#DDF0E4" stroke="#4B8563" stroke-width="1"/>
+                        <text x="${midX}" y="${loopY + 2.5}" text-anchor="middle" font-family="${SVG_FONT}" font-size="8.5" font-weight="700" fill="#4B8563">${pillText}</text>
+                    </g>
+                `;
+            }
+
+            container.innerHTML = `<svg viewBox="0 0 ${W} ${H}">${svg}</svg>`;
+            container.querySelectorAll('.mass-hit').forEach(el => {
+                el.addEventListener('mousemove', evt => {
+                    showTooltip(evt, tips[parseInt(el.dataset.tip, 10)]);
+                });
+                el.addEventListener('mouseleave', hideTooltip);
+            });
+        }
+
+        /* ═══════════════════════════════════════════════════════════════════════
+           7. TAB 3: LCI LEDGER TABLE & CSV EXPORT
+           ═══════════════════════════════════════════════════════════════════════ */
+        function renderLedger(calc) {
+            const tbl = document.getElementById('lci-table');
+            const headers = [
+                'Stage / Leg', 'Input Mass (kg)', 'Output Mass (kg)', 'Scrap (kg)',
+                'Direct CO₂e', 'Energy CO₂e', 'Transport CO₂e', 'Net Total CO₂e', '% Share'
+            ];
+
+            const rows = [];
+            let sumDirect = 0, sumEnergy = 0, sumTrans = 0;
+
+            calc.nodeRes.forEach((r, i) => {
+                const share = calc.grossCO2 > 0 ? (r.totalCO2 / calc.grossCO2) * 100 : 0;
+                sumDirect += r.directCO2;
+                sumEnergy += r.energyCO2;
+                rows.push({
+                    cls: '',
+                    cols: [
+                        `${i + 1}. ${r.name}`, r.inputMass.toFixed(1), r.outputMass.toFixed(1), r.scrapMass.toFixed(1),
+                        r.directCO2.toFixed(1), r.energyCO2.toFixed(1), '0.0', r.totalCO2.toFixed(1), `${share.toFixed(1)}%`
+                    ]
+                });
+
+                if (i < calc.arrowRes.length) {
+                    const ar = calc.arrowRes[i];
+                    const aShare = calc.grossCO2 > 0 ? (ar.co2 / calc.grossCO2) * 100 : 0;
+                    sumTrans += ar.co2;
+                    rows.push({
+                        cls: 'row-arrow',
+                        cols: [
+                            `  → Transport (${ar.mode}, ${ar.dist} km)`, ar.carriedMass.toFixed(1), ar.carriedMass.toFixed(1), '0.0',
+                            '0.0', '0.0', ar.co2.toFixed(1), ar.co2.toFixed(1), `${aShare.toFixed(1)}%`
+                        ]
+                    });
+                }
+            });
+
+            const er = calc.eolRes;
+            sumDirect += er.eolProcCO2;
+            const eolShare = calc.grossCO2 > 0 ? (er.eolNetCO2 / calc.grossCO2) * 100 : 0;
+            rows.push({
+                cls: 'row-eol',
+                cols: [
+                    `End-of-Life & Closed-Loop (${er.circularRatePct.toFixed(0)}% rec.)`,
+                    calc.FU.toFixed(1), er.recoveredMass.toFixed(1), (calc.FU - er.recoveredMass).toFixed(1),
+                    er.eolProcCO2.toFixed(1), '0.0', '0.0', er.eolNetCO2.toFixed(1), `${eolShare.toFixed(1)}%`
+                ]
+            });
+
+            rows.push({
+                cls: 'row-total',
+                cols: [
+                    'Total System (Net LCA)', calc.grossPull.toFixed(1), calc.FU.toFixed(1), calc.totalScrap.toFixed(1),
+                    sumDirect.toFixed(1), sumEnergy.toFixed(1), sumTrans.toFixed(1), calc.netCO2.toFixed(1), '100.0%'
+                ]
+            });
+
+            tbl.innerHTML = `
+                <thead><tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr></thead>
+                <tbody>${rows.map(r => `<tr class="${r.cls}">${r.cols.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>
+            `;
+
+            latestCSV = [headers.join(','), ...rows.map(r => r.cols.map(c => `"${c}"`).join(','))].join('\n');
+        }
+
+        /* ═══════════════════════════════════════════════════════════════════════
+           8. STAGE MUTATIONS (ADD / INSERT / DELETE)
+           ═══════════════════════════════════════════════════════════════════════ */
+        function insertStageAt(idx) {
+            const newNode = {
+                name: `Process Stage ${state.nodes.length + 1}`,
+                yield: 95,
+                direct: 0.30,
+                energy: 1.5,
+                grid: 350
+            };
+            state.nodes.splice(idx, 0, newNode);
+            state.arrows.splice(Math.min(idx, state.arrows.length), 0, { mode: 'Truck', dist: 250 });
+            selection = { type: 'node', index: idx };
+            refreshAll(true);
+        }
+
+        function deleteStage(idx) {
+            if (state.nodes.length <= 2) return;
+            state.nodes.splice(idx, 1);
+            const arrowRemoveIdx = Math.min(idx, state.arrows.length - 1);
+            state.arrows.splice(arrowRemoveIdx, 1);
+            selection = { type: 'node', index: Math.max(0, idx - 1) };
+            refreshAll(true);
+        }
+
+        /* ═══════════════════════════════════════════════════════════════════════
+           9. MASTER REFRESH LOOP
+           ═══════════════════════════════════════════════════════════════════════ */
+        function refreshAll(rebuildInspector = true) {
+            const calc = computeModel();
+
+            if (rebuildInspector) renderInspector(calc);
+            else updateInspectorNumbers(calc);
+
+            if (activeTab === 'canvas') {
+                renderFlowCanvas(calc);
+            } else if (activeTab === 'charts') {
+                renderCO2Chart(calc);
+                renderMassChart(calc);
+            } else {
+                renderLedger(calc);
+            }
+        }
+
+        /* ═══════════════════════════════════════════════════════════════════════
+           10. EVENT LISTENERS
+           ═══════════════════════════════════════════════════════════════════════ */
+        const fuInput = document.getElementById('fu-mass');
+        const setFU = val => {
+            const clamped = Math.max(1, Math.min(10000, Math.round(val) || 100));
+            state.fu = clamped;
+            fuInput.value = clamped;
+            refreshAll(false);
+        };
+
+        fuInput.addEventListener('input', () => setFU(parseFloat(fuInput.value)));
+        document.getElementById('fu-dec').addEventListener('click', () => setFU(state.fu - 10));
+        document.getElementById('fu-inc').addEventListener('click', () => setFU(state.fu + 10));
+
+        document.getElementById('btn-add-stage').addEventListener('click', () => {
+            insertStageAt(state.nodes.length);
+        });
+
+        document.getElementById('btn-reset').addEventListener('click', () => {
+            state = createDefaultState();
+            fuInput.value = state.fu;
+            selection = { type: 'node', index: 0 };
+            refreshAll(true);
+        });
+
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                activeTab = btn.dataset.tab;
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+                document.querySelectorAll('.tab-pane').forEach(p => {
+                    p.classList.toggle('active', p.id === 'pane-' + activeTab);
+                });
+                refreshAll(false);
+            });
+        });
+
+        document.getElementById('btn-copy-csv').addEventListener('click', () => {
+            const btn = document.getElementById('btn-copy-csv');
+            const ta = document.createElement('textarea');
+            ta.value = latestCSV;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                btn.textContent = 'Copied!';
+                setTimeout(() => { btn.textContent = 'Copy CSV'; }, 1500);
+            } catch (err) {
+                btn.textContent = 'Copy Failed';
+                setTimeout(() => { btn.textContent = 'Copy CSV'; }, 1500);
+            }
+            document.body.removeChild(ta);
+        });
+
+        window.addEventListener('resize', () => {
+            if (activeTab === 'charts') refreshAll(false);
+        });
+
+        // Initial Render
+        refreshAll(true);
+    </script>
+</body>
+</html>
